@@ -1,15 +1,16 @@
 const track = document.getElementById("court");
 const pen = track.getContext("2d");
 const messageBox = document.getElementById("message");
-const timeBox = document.getElementById("time");
 const INK = "#23264d";
 const STEP = 1 / 240;
-const PACES = { slow: 220, medium: 265, fast: 320 };
+const CHEER_SECONDS = 1.1;
+const asked = new URLSearchParams(location.search).get("mode");
+const mode = Match.MODES.includes(asked) ? asked : "stages";
 const RUNNER = { x: 96, cellWidth: 240, cellHeight: 264, scale: 0.46, centre: 120, sole: 242, stride: 118 };
 const FRAMES = { up: 8, down: 9, stumble: 10, ready: 12, happy: 13 };
 const GROUND = { wall: 440, track: 470, feet: 545, end: 582 };
 const SCENE = { width: 757, wall: 824, drift: 0.35 };
-const HINT = "Tocca per saltare. Tieni premuto per un salto più lungo!";
+const HINT = "Tocca per partire, poi tocca per saltare. Tieni premuto: salto più lungo!";
 const HITS = {
   cone: "Ops, il cono! Continua a correre",
   hurdle: "Ops, l'ostacolo! Continua a correre",
@@ -24,48 +25,70 @@ const sky = loadPicture("art/park-sky.webp");
 const town = loadPicture("art/park-town.webp");
 const runnerSheet = loadPicture("art/runner.webp");
 
-let paceName = "slow";
-let race = Run.create(PACES[paceName]);
+let match = Match.create(mode, { stage: Math.min(Scoreboard.read().stage, Match.STAGES.length - 1) });
+let { race } = match;
 let phase = "ready";
-let finishedAt = 0;
+let cheeredFor = 0;
 let view = { width: 390, height: 634, scale: 1 };
 
 const say = (text) => { messageBox.textContent = text; };
-const seconds = (value) => value.toFixed(1).replace(".", ",");
 
-function showTime() { timeBox.textContent = seconds(race.time); }
-
-function prepare() {
-  race = Run.create(PACES[paceName]);
+function startMatch(settings) {
+  match = Match.create(mode, settings);
+  race = match.race;
   phase = "ready";
-  showTime();
-  say(HINT);
+  say(mode === "stages" ? Match.STAGES[match.stage].hint : HINT);
+  track.focus({ preventScroll: true });
+}
+
+function chooseDifficulty() {
+  phase = "asking";
+  Scoreboard.askDifficulty(mode, (difficulty) => startMatch({ difficulty }));
+}
+
+function chooseStart() {
+  if (match.stage === 0) {
+    startMatch();
+    return;
+  }
+  phase = "asking";
+  Scoreboard.askResume(match.stage, (stage) => startMatch({ stage }));
+}
+
+function endMatch() {
+  phase = "over";
+  const { difficulty } = match;
+  const stage = Match.isLastStage(match) ? 0 : match.stage + 1;
+  if (mode === "stages") Scoreboard.save({ stage });
+  Scoreboard.finish(match, { onAgain: () => startMatch(mode === "stages" ? { stage } : { difficulty }), onDifficulty: chooseDifficulty });
 }
 
 function press() {
-  if (phase === "finished") {
-    if (performance.now() - finishedAt > 700) prepare();
-    return;
-  }
   if (phase === "ready") {
     phase = "running";
     say("Via!");
     return;
   }
-  Run.press(race);
+  if (phase === "running") Run.press(race);
 }
 
 function release() { Run.release(race); }
 
 function update(dt) {
+  if (phase === "cheering") {
+    cheeredFor += dt;
+    if (cheeredFor >= CHEER_SECONDS) endMatch();
+    return;
+  }
   if (phase !== "running") return;
   const hit = Run.step(race, dt);
+  Match.tick(match);
   if (hit) say(messageFor(hit));
-  if (!race.done) return;
-  phase = "finished";
-  finishedAt = performance.now();
-  const falls = race.hits === 0 ? "senza toccare niente!" : race.hits === 1 ? "con 1 inciampo." : `con ${race.hits} inciampi.`;
-  say(`Arrivo in ${seconds(race.time)} secondi, ${falls} Tocca per rifare`);
+  if (!Match.isOver(match)) return;
+  phase = "cheering";
+  cheeredFor = 0;
+  race.y = 0;
+  say(mode === "minutes" ? "Tempo scaduto!" : "Traguardo!");
 }
 
 function shape(fill, trace, width = 3) {
@@ -185,8 +208,8 @@ function drawTrack(width, bottom) {
 }
 
 function currentFrame() {
-  if (phase === "ready") return FRAMES.ready;
-  if (phase === "finished") return FRAMES.happy;
+  if (phase === "ready" || phase === "asking") return FRAMES.ready;
+  if (phase === "cheering" || phase === "over") return FRAMES.happy;
   const sinceStumble = race.time - race.stumbledAt;
   if (sinceStumble < Run.STUMBLE.seconds * 0.75) return FRAMES.stumble + (calm.matches ? 0 : Math.floor(sinceStumble / 0.14) % 2);
   if (race.y > 0) return race.vy > 0 ? FRAMES.up : FRAMES.down;
@@ -230,18 +253,6 @@ function fitCanvas() {
   draw();
 }
 
-const paceButtons = document.querySelectorAll("#runner-pace button");
-function showPace() {
-  paceButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.value === paceName)));
-}
-
-paceButtons.forEach((button) => button.addEventListener("click", () => {
-  paceName = button.dataset.value;
-  prepare();
-  showPace();
-  track.focus({ preventScroll: true });
-}));
-
 track.addEventListener("pointerdown", (event) => {
   if (!event.isPrimary || event.button !== 0) return;
   track.setPointerCapture(event.pointerId);
@@ -265,11 +276,11 @@ function frame(now) {
   owed += Math.min((now - last) / 1000, 0.1);
   last = now;
   for (; owed >= STEP; owed -= STEP) update(STEP);
-  if (phase === "running") showTime();
+  Scoreboard.show(match);
   draw();
   requestAnimationFrame(frame);
 }
 fitCanvas();
-showPace();
-prepare();
+if (mode === "stages") chooseStart();
+else chooseDifficulty();
 requestAnimationFrame(frame);

@@ -32,8 +32,13 @@ const Scoreboard = (() => {
   const COUNTERS = {
     stages: ({ stage, made }) => ({ label: `Livello ${stage + 1}, ${Sport.count(made)} su ${Match.GOAL}`, html: `<b>Livello ${stage + 1}</b><span class="slots">${slots(Array(made).fill(true), Match.GOAL)}</span>` }),
     balls: ({ shots, made }) => ({ label: `${Sport.count(made)}, ${Sport.left} ${Match.BALLS - shots.length}`, html: `<span class="slots">${slots(shots, Match.BALLS)}</span>` }),
-    minutes: ({ seconds, made }) => ({ label: `${Sport.count(made)}, tempo ${clock(seconds)}`, html: `<b class="time">${clock(seconds)}</b><span class="slots">${Sport.mark}</span><b>${made}</b>` })
+    minutes: ({ seconds, made }) => ({ label: `${Sport.count(made)}, tempo ${clock(seconds)}`, html: `<b class="time">${clock(seconds)}</b><span class="slots">${Sport.mark}</span><b>${made}</b>` }),
+    ...Sport.counters
   };
+  const isBetter = Sport.isBetter ?? ((mode, score, best) => score > best);
+  const showScore = Sport.showScore ?? ((mode, score) => String(score));
+  const titleOf = Sport.titleOf ?? (({ mode, made }) => (mode === "balls" ? `${made} su ${Match.BALLS}` : Sport.count(made)));
+  const remarkOn = (match) => (Sport.remark ? `, ${Sport.remark(match)}` : "");
 
   /** Shows the counter at the top, touching the page only when it changes. */
   function show(match) {
@@ -52,14 +57,16 @@ const Scoreboard = (() => {
   const recordKey = (mode, difficulty) => `${mode}-${difficulty.id}`;
   const bestOf = (mode, difficulty) => read()[recordKey(mode, difficulty)] ?? 0;
 
-  function describeChallenge({ mode, made, difficulty }) {
+  function describeChallenge(match) {
+    const { mode, made, difficulty } = match;
     const best = bestOf(mode, difficulty);
-    const isRecord = made > best;
+    const isRecord = isBetter(mode, made, best);
     if (isRecord) save({ [recordKey(mode, difficulty)]: made });
-    const title = mode === "balls" ? `${made} su ${Match.BALLS}` : Sport.count(made);
-    if (isRecord) return { pose: "win", title, detail: best ? `Nuovo record! Prima era ${best}` : "Ecco il tuo primo record!", button: "Ancora" };
+    const title = titleOf(match);
+    const shownBest = showScore(mode, best);
+    if (isRecord) return { pose: "win", title, detail: best ? `Nuovo record! Prima era ${shownBest}` : "Ecco il tuo primo record!", button: "Ancora" };
     if (made === 0) return { pose: "shock", title, detail: Sport.noneMade, button: "Ancora" };
-    return { pose: "spin", title, detail: made === best ? `Come il tuo record: ${best}` : `Il tuo record è ${best}`, button: "Ancora" };
+    return { pose: "spin", title, detail: made === best ? `Come il tuo record: ${shownBest}` : `Il tuo record è ${shownBest}`, button: "Ancora" };
   }
 
   function open({ pose, title, detail, actions }) {
@@ -83,7 +90,7 @@ const Scoreboard = (() => {
   function askDifficulty(mode, onChoice) {
     const actions = Match.DIFFICULTIES.map((difficulty) => {
       const best = bestOf(mode, difficulty);
-      return { label: difficulty.name, note: best ? `Record ${best}` : "", run: () => onChoice(difficulty) };
+      return { label: difficulty.name, note: best ? `Record ${showScore(mode, best)}` : "", run: () => onChoice(difficulty) };
     });
     open({ pose: "hold", title: "Quanto difficile?", detail: Sport.difficultyHint, actions });
   }
@@ -103,7 +110,7 @@ const Scoreboard = (() => {
     const { pose, title, detail, button } = isStages ? describeStage(match) : describeChallenge(match);
     const actions = [{ label: button, run: onAgain }, { label: "Cambia modo", run: leave }];
     if (!isStages) actions.splice(1, 0, { label: "Cambia difficoltà", run: onDifficulty });
-    open({ pose, title, detail: isStages ? detail : `${match.difficulty.name}. ${detail}`, actions });
+    open({ pose, title, detail: isStages ? detail : `${match.difficulty.name}${remarkOn(match)}. ${detail}`, actions });
   }
 
   return { askDifficulty, askResume, finish, read, save, show };
