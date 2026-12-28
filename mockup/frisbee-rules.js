@@ -28,6 +28,61 @@ function drawFlyingDisc(pen, x, y, tilt, size = 1) {
   pen.restore();
 }
 
+/**
+ * Draws a gull flying to the right, centred on the point given, about 90 pixels long.
+ * Flap goes from -1 (wings down) to 1 (wings up). With isCarrying its legs hang down to hold the disc.
+ */
+function drawFlyingGull(pen, x, y, { flap = 0.5, isCarrying = false } = {}) {
+  const ink = "#23264d";
+  const swing = (flap - 1) * 0.6;
+  const fill = (path, color, width = 3) => {
+    pen.fillStyle = color;
+    pen.fill(path);
+    if (!width) return;
+    pen.lineWidth = width;
+    pen.stroke(path);
+  };
+  const wing = (dx, color) => {
+    const whole = new Path2D("M13 0C12 -26 -4 -46 -36 -56C-34 -44 -30 -36 -24 -30C-20 -18 -18 -8 -15 0Q0 10 13 0Z");
+    const tip = new Path2D("M-36 -56C-25 -53 -17 -49 -10 -43L-24 -30C-30 -36 -34 -44 -36 -56Z");
+    pen.save();
+    pen.translate(dx, -7);
+    pen.rotate(swing);
+    fill(whole, color, 0);
+    fill(tip, "#5b6280", 0);
+    pen.lineWidth = 3;
+    pen.stroke(whole);
+    pen.restore();
+  };
+  pen.save();
+  pen.translate(x, y);
+  pen.strokeStyle = ink;
+  pen.lineCap = pen.lineJoin = "round";
+  wing(10, "#aebbd6");
+  const legs = new Path2D(isCarrying ? "M-7 10V19M5 10V19" : "M-14 10L-26 14M-8 11L-20 16");
+  pen.lineWidth = 7;
+  pen.stroke(legs);
+  pen.lineWidth = 3;
+  pen.strokeStyle = "#ff9a2e";
+  pen.stroke(legs);
+  pen.strokeStyle = ink;
+  fill(new Path2D("M34 -17Q46 -18 51 -9Q49 -5 45 -7Q40 -6 33 -7Z"), "#ff9a2e", 2.5);
+  const body = new Path2D("M-46 -9Q-24 -10 0 -12C6 -31 36 -31 37 -12C37 0 27 6 17 9C0 16 -24 12 -46 5Q-39 -2 -46 -9Z");
+  fill(body, "#ffffff", 0);
+  pen.save();
+  pen.clip(body);
+  fill(new Path2D("M-50 4Q-10 9 38 -4V20H-50Z"), "#dbe4f5", 0);
+  pen.restore();
+  pen.lineWidth = 3;
+  pen.stroke(body);
+  const dot = (cx, cy, rx, ry, color) => { pen.beginPath(); pen.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); pen.fillStyle = color; pen.fill(); };
+  dot(26, -16, 3.4, 4.2, ink);
+  dot(27.2, -17.6, 1.2, 1.4, "#ffffff");
+  dot(20, -8, 3.6, 2.2, "#ffb3c4");
+  wing(-6, "#c9d4ea");
+  pen.restore();
+}
+
 /** Returns a picture of the dog with its disc, as an address for an image element. */
 const dogPicture = (() => {
   const drawn = {};

@@ -130,8 +130,11 @@ Richieste di Mara messe da parte "per dopo":
 
 1. Corsa: il cielo si muove in modo strano e l'aereo appare al rovescio. Il cielo sta fermo; nuvole e altre cose che passano si disegnano a parte, senza ritagliarle dallo sfondo. Controllare anche il frisbee, che usa lo stesso cielo.
 2. Corsa: pappagallo grande la metà (`drawFlyer` in `mockup/hurdles-surprises.js`, da 62 a 31).
-3. Frisbee: ridisegnare il gabbiano. L'idea va bene, il disegno è "un coso bianco deforme".
-4. Cornici Console e Telefono sul computer.
+3. Frisbee: gabbiano ridisegnato e approvato da Mara il 28 dicembre 2026 (`drawFlyingGull` in `mockup/frisbee-rules.js`, si vede in `mockup/gull.html`). Va riportato nel gioco definitivo.
+4. Due misure sul computer, le stesse degli altri giochi del Lab. Ogni pagina e ogni sport vanno disegnati e controllati in tutte e due (confermato da Mara il 28 dicembre 2026):
+   - **Telefono**, verticale: altezza `min(100vh - 76px, 860px)`, larghezza 0,49 volte l'altezza, mai sotto 360 pixel. Su una finestra di 1440x900 lo schermo è circa 404x824.
+   - **Console**, orizzontale: altezza `min(100vh - 186px, (100vw - 390px) / 1.6)`, larghezza 1,6 volte l'altezza. Su una finestra di 1440x900 lo schermo è circa 1050x656.
+   - Si passa dall'una all'altra coi pulsanti "Telefono" e "Console" in alto a destra. Su un telefono vero niente cornice: il gioco riempie lo schermo.
 
 Parti che mancano:
 
@@ -166,7 +169,8 @@ Vincoli, parole di Mara:
 
 1. Nome: "Top-Sports" sullo scaffale, nel titolo e sotto l'icona. Il logo resta com'è. "Lab: ..." è solo il nome del suo spazio di lavoro.
 2. Numeri delle figurine: approvati quelli della sezione 5, con due cambi nel frisbee già riportati lì. "Acchiappastelle" passa da 50 a 150 stelle, "Giro del mondo" da 10 a 5 km. `mockup/album.js` mostra ancora i numeri vecchi: qui vale questo documento.
-3. Suoni: effetti brevi e buffi creati dal codice, senza musica, con un altoparlante per spegnerli. Si ascoltano in `mockup/sounds.html`. Manca ancora il suo parere sui singoli suoni.
+3. Suoni: effetti brevi e buffi creati dal codice, senza musica, con un altoparlante per spegnerli. Si ascoltano in `mockup/sounds.html`. Approvati tutti e 24, gabbiano compreso.
+4. Costruzione: una pagina sola a pezzi separati, uno per ogni sport, con cornice, suoni, salvataggio e album in comune.
 
 ## 11. Mappa del mockup
 
@@ -184,6 +188,7 @@ Avvio: `node mockup/serve.mjs`. Ogni file nuovo va aggiunto all'elenco `FILES` i
 | `album.*`, `stickers.js` | album e figurine |
 | `treats.*`, `treats-page.js` | premi |
 | `sounds.*`, `sounds-page.js` | suoni e pagina per ascoltarli |
+| `gull.html`, `gull-page.js` | gabbiano da solo e col frisbee |
 | `player.js`, `sports.js` | giocatore di basket, icone degli sport |
 | `art/pet.js` | animali di Top-Pet, chiusi in una funzione per non scontrarsi con gli altri nomi |
 

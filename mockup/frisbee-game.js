@@ -273,15 +273,8 @@ function drawBreeze(x) {
   }
 }
 
-function drawGull(x, y) {
-  const flap = calm.matches ? 0.3 : Math.sin(clock * 11);
-  const wing = (side) => rope([x, y - 2, x + side * 20, y - 24 - flap * 14, x + side * 42, y - 8 + flap * 14], "#ffffff", 9);
-  wing(-1);
-  oval(x, y, 24, 14, "#ffffff", 3);
-  wing(1);
-  oval(x + 22, y - 9, 11, 10, "#ffffff", 3);
-  paint("#ff9a2e", () => { pen.moveTo(x + 31, y - 12); pen.lineTo(x + 45, y - 7); pen.lineTo(x + 31, y - 4); pen.closePath(); }, 2.5);
-  oval(x + 25, y - 11, 2.2, 2.8, INK);
+function drawGull(x, y, isCarrying = false) {
+  drawFlyingGull(pen, x, y, { flap: calm.matches ? 0.5 : Math.sin(clock * 9), isCarrying });
 }
 
 function drawBench(x) {
@@ -356,7 +349,7 @@ function drawFreeDisc() {
   const x = flight.x - camera;
   const y = GROUND.feet - flight.height;
   const isDazed = flight.time < flight.dazedUntil && !calm.matches;
-  if (flight.time < flight.rideUntil) drawGull(x, y - 20);
+  if (flight.time < flight.rideUntil) drawGull(x, y - 26, true);
   if (isHeld && flight.spin > 0 && !flight.isLanding && !calm.matches) {
     pen.lineCap = "round";
     pen.lineWidth = 3.5;

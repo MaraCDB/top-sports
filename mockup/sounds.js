@@ -134,6 +134,11 @@ const Sounds = (() => {
       kit.tone(330, 0.09, { to: 210, at: 0.1, type: "sawtooth", volume: 0.07 });
       kit.tone(350, 0.11, { to: 220, at: 0.25, type: "sawtooth", volume: 0.07 });
     },
+    gull: ({ tone }) => [0, 0.3].forEach((at) => {
+      tone(820, 0.09, { to: 1350, at, type: "sawtooth", volume: 0.07 });
+      tone(1350, 0.2, { to: 760, at: at + 0.08, type: "sawtooth", volume: 0.07 });
+      tone(1350, 0.2, { to: 760, at: at + 0.08, volume: 0.09 });
+    }),
     cat: cryOf("gatto"),
     dog: cryOf("cane"),
     rabbit: cryOf("coniglio"),
