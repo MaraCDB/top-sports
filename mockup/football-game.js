@@ -5,8 +5,9 @@ const INK = "#23264d";
 const STEP = 1 / 240;
 const CHARGE_SECONDS = 1.25;
 const BALL_PACE = 1.2;
-const CAMERA = { y: 2.4, z: -6.8, horizon: 0.4 };
-const HAND_SIDE = 1.33;
+const CAMERA = { y: 3.3, z: -8.2, horizon: 0.4 };
+const HAND_SIDE = 1.45;
+const GOAL_AREA = { half: 2.8, front: 4.4 };
 const KEEPER_SIDE = 1.75;
 const PACES = { still: 0, slow: 0.8, medium: 1.2, fast: 1.7 };
 const totals = { made: 0, tries: 0 };
@@ -22,7 +23,7 @@ const OUTCOMES = {
 };
 
 const loadPicture = (source) => Object.assign(new Image(), { src: source });
-const SCENE = { ratio: 757 / 1300, baseline: 848 / 1300 };
+const SCENE = { ratio: 757 / 1300, baseline: 900 / 1300 };
 const scenery = loadPicture("art/pitch.webp");
 const keeperPictures = { ready: loadPicture("art/keeper-ready.svg"), save: loadPicture("art/keeper-save.svg") };
 
@@ -133,8 +134,14 @@ function drawField() {
   const tall = Math.max(width / SCENE.ratio, baseline / SCENE.baseline, (height - baseline) / (1 - SCENE.baseline));
   const wide = tall * SCENE.ratio;
   if (scenery.complete) pen.drawImage(scenery, (width - wide) / 2, baseline - tall * SCENE.baseline, wide, tall);
+  const { half, front } = GOAL_AREA;
   line([[-6, 0, z], [6, 0, z]], 4, "#ffffff");
-  line([[-3.3, 0, z], [-3.3, 0, 4], [3.3, 0, 4], [3.3, 0, z]], 4, "#ffffff");
+  line([[-half, 0, z], [-half, 0, front], [half, 0, front], [half, 0, z]], 4.5, "#ffffff");
+  const spot = project(0, 0, 0);
+  pen.beginPath();
+  pen.ellipse(spot.x, spot.y, spot.size * 0.13, spot.size * 0.05, 0, 0, 7);
+  pen.fillStyle = "#ffffff";
+  pen.fill();
 }
 
 function drawNet() {
