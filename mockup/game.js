@@ -4,18 +4,20 @@ const messageBox = document.getElementById("message");
 const INK = "#23264d";
 const STEP = 1 / 240;
 const CHARGE_SECONDS = 1.25;
-const ZONE_HALF = 0.12;
-const ZONE_SHIFT = 0.075;
+const ZONE_HALF = 0.15;
+const ZONE_SHIFT = 0.09;
 const CAMERA = { y: 2.1, z: -3.2 };
+const HAND = { side: 0.52, lowest: 1, highest: 2.2, aboveFinger: 46 };
 const BALL_PACE = 1.4;
-const PACES = { slow: 0.6, medium: 0.9, fast: 1.3 };
+const PACES = { slow: 0.55, medium: 0.75, fast: 1 };
+const REACH = { side: 0.8, height: 0.2 };
 const options = { motion: "still", pace: "slow" };
 const totals = { made: 0, tries: 0 };
 const HINTS = {
-  still: "Tieni premuto: la forza sale. Rilascia sulla stella!",
-  vertical: "Segui la stella: si sposta con il canestro",
-  sideways: "Tira un po' prima che il canestro arrivi al centro",
-  both: "Stella e canestro si muovono: tira d'anticipo"
+  still: "Metti la palla sotto il canestro, tieni premuto e rilascia!",
+  vertical: "Canestro più alto, un po' più di forza",
+  sideways: "Metti la palla un po' avanti: il canestro arriva",
+  both: "Metti la palla un po' avanti: il canestro arriva"
 };
 
 let phase = "ready";
@@ -23,6 +25,7 @@ let clock = 0;
 let charge = 0;
 let ball = null;
 let flight = 0;
+let hand = { ...Shot.START };
 let netSwing = 0;
 let hoop = { x: 0, y: 3 };
 let view = { width: 390, height: 640, scale: 1 };
@@ -32,10 +35,23 @@ const force = () => { const lap = (charge / CHARGE_SECONDS) % 2; return lap > 1 
 const hoopAt = (time) => {
   const moves = (name) => options.motion === name || options.motion === "both";
   const turn = time * PACES[options.pace];
-  return { x: moves("sideways") ? Math.sin(turn) * 0.95 : 0, y: moves("vertical") ? 3 + Math.sin(turn * 0.75) * 0.42 : 3 };
+  return { x: moves("sideways") ? Math.sin(turn) * REACH.side : 0, y: moves("vertical") ? 3 + Math.sin(turn * 0.75) * REACH.height : 3 };
 };
-const hoopOnArrival = () => hoopAt(clock + Shot.travelTime(hoop.y) / BALL_PACE);
+const hoopOnArrival = () => hoopAt(clock + Shot.travelTime(hoop.y, hand.y) / BALL_PACE);
 const findZone = () => Shot.perfectForce(hoopOnArrival().y) + ZONE_SHIFT;
+
+const aimAhead = () => (hand.x * (Shot.HOOP_Z - CAMERA.z)) / -CAMERA.z;
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+
+function followPointer(event) {
+  const box = court.getBoundingClientRect();
+  const ratio = court.width / box.width;
+  const lift = event.pointerType === "mouse" ? 0 : HAND.aboveFinger * view.scale;
+  const size = (850 * view.scale) / -CAMERA.z;
+  const x = ((event.clientX - box.left) * ratio - view.width / 2) / size;
+  const y = CAMERA.y - ((event.clientY - box.top) * ratio - lift - view.height * 0.44) / size;
+  hand = { x: clamp(x, -HAND.side, HAND.side), y: clamp(y, HAND.lowest, HAND.highest), z: 0 };
+}
 
 function showScore() {
   const { made, tries } = totals;
@@ -56,16 +72,16 @@ function beginCharge() {
 
 function shoot() {
   const target = hoopOnArrival();
-  ball = Shot.launch(force(), target);
-  ball.aim = { level: force(), gap: force() - findZone(), late: target.x * Math.sign(target.x - hoop.x) };
+  ball = Shot.launch(force(), target, hand, aimAhead());
+  ball.aim = { level: force(), gap: force() - findZone(), offset: target.x - aimAhead() };
   totals.tries += 1;
   showScore();
   flight = 0;
   phase = "flying";
 }
 
-function explainMiss({ gap, late }) {
-  if (Math.abs(late) > 0.3) return late > 0 ? "Tardi: il canestro era già passato" : "Presto: il canestro non era ancora arrivato";
+function explainMiss({ gap, offset }) {
+  if (Math.abs(offset) > 0.42) return `Il canestro era più a ${offset > 0 ? "destra" : "sinistra"}`;
   if (Math.abs(gap) < ZONE_HALF + 0.03) return "Per un soffio!";
   return gap < 0 ? "Corto: serve più forza" : "Lungo: serve meno forza";
 }
@@ -208,43 +224,19 @@ function drawBall({ x, y, z }, turn) {
   pen.restore();
 }
 
-function drawStar(x, y, r) {
-  pen.beginPath();
-  for (let i = 0; i < 10; i += 1) {
-    const angle = -Math.PI / 2 + (i * Math.PI) / 5;
-    const reach = i % 2 ? r * 0.45 : r;
-    pen.lineTo(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach);
-  }
-  pen.closePath();
-  pen.fillStyle = "#ffc629"; pen.fill();
-  pen.lineWidth = 2.5 * view.scale; pen.strokeStyle = INK; pen.stroke();
-}
-
-function drawForceBar() {
-  const { width, height, scale } = view;
-  const tall = 230 * scale;
-  const wide = 34 * scale;
-  const left = width / 2 + 116 * scale;
-  const bottom = height - 24 * scale;
-  const zone = findZone();
-  pen.lineWidth = 4 * scale;
-  pen.strokeStyle = INK;
-  pen.fillStyle = "#ffffff";
-  pen.beginPath(); pen.roundRect(left, bottom - tall, wide, tall, 12 * scale); pen.fill();
-  pen.fillStyle = "#7ccf4f";
-  pen.fillRect(left, bottom - tall * (zone + ZONE_HALF), wide, tall * ZONE_HALF * 2);
-  if (phase === "charging" || phase === "flying") {
-    const level = phase === "charging" ? force() : ball.aim.level;
-    pen.fillStyle = "#e5342b99";
-    pen.fillRect(left, bottom - tall * level, wide, tall * level);
-    pen.fillStyle = INK;
-    pen.fillRect(left - 10 * scale, bottom - tall * level - 3 * scale, wide + 20 * scale, 6 * scale);
-  }
-  pen.beginPath(); pen.roundRect(left, bottom - tall, wide, tall, 12 * scale); pen.stroke();
-  [-ZONE_HALF, ZONE_HALF].forEach((edge) => {
-    pen.beginPath(); pen.moveTo(left, bottom - tall * (zone + edge)); pen.lineTo(left + wide, bottom - tall * (zone + edge)); pen.stroke();
-  });
-  drawStar(left + wide + 18 * scale, bottom - tall * zone, 13 * scale);
+function drawForceRing() {
+  if (phase !== "charging") return;
+  const { x, y, size } = project(hand.x, hand.y, hand.z);
+  const radius = Shot.BALL * size + 13 * view.scale;
+  const top = -Math.PI / 2;
+  const arc = (turn, color, width) => {
+    pen.beginPath(); pen.arc(x, y, radius, top, top + turn);
+    pen.lineWidth = width * view.scale; pen.strokeStyle = color; pen.stroke();
+  };
+  pen.lineCap = "butt";
+  arc(Math.PI * 2, INK, 18);
+  arc(Math.PI * 2, "#ffffff", 12);
+  arc(Math.PI * 2 * force(), "#e5342b", 12);
 }
 
 function draw() {
@@ -252,12 +244,12 @@ function draw() {
   drawHoopBack();
   drawRim(0, Math.PI);
   const isInNet = ball && ball.y < hoop.y && ball.z > Shot.HOOP_Z - Shot.RIM;
-  const spot = ball ?? Shot.START;
+  const spot = ball ?? hand;
   if (isInNet) drawBall(spot, flight * 5);
   drawNet();
   drawRim(Math.PI, Math.PI * 2);
   if (!isInNet) drawBall(spot, flight * 5 * (ball ? 1 : 0));
-  drawForceBar();
+  drawForceRing();
 }
 
 
@@ -290,8 +282,10 @@ document.querySelectorAll(".row button").forEach((button) => button.addEventList
 court.addEventListener("pointerdown", (event) => {
   if (!event.isPrimary || event.button !== 0) return;
   court.setPointerCapture(event.pointerId);
+  followPointer(event);
   press();
 });
+court.addEventListener("pointermove", (event) => { if (event.isPrimary) followPointer(event); });
 court.addEventListener("pointerup", (event) => { if (event.isPrimary) release(); });
 court.addEventListener("pointercancel", cancelPress);
 court.addEventListener("contextmenu", (event) => event.preventDefault());

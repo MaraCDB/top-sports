@@ -1,6 +1,6 @@
 const Shot = (() => {
   const GRAVITY = 9.8;
-  const ANGLE = (62 * Math.PI) / 180;
+  const STEEPEST = Math.tan((58 * Math.PI) / 180);
   const START = { x: 0, y: 1, z: 0 };
   const HOOP_Z = 4.2;
   const RIM = 0.3;
@@ -9,14 +9,20 @@ const Shot = (() => {
   const BOARD_Z = HOOP_Z + RIM + 0.08;
   const BOARD = { halfWidth: 0.72, below: 0.1, above: 0.75 };
   const SLOWEST = 6.4;
-  const FASTEST = 10.4;
-  const FORCE_HELP = 0.2;
-  const SIDE_HELP = 0.4;
+  const FASTEST = 9.4;
+  const FORCE_HELP = 0.35;
+  const SIDE_HELP = 0.45;
+
+  /** Launch angle: flatter from higher up, so the ball stays on the screen and still drops into the hoop. */
+  function launchAngle(startY) {
+    return Math.atan(STEEPEST - (2 * (startY - START.y)) / HOOP_Z);
+  }
 
   /** Speed that sends the ball through the middle of a hoop at the given height. */
-  function perfectSpeed(hoopY) {
-    const rise = HOOP_Z * Math.tan(ANGLE) - (hoopY - START.y);
-    return Math.sqrt((GRAVITY * HOOP_Z ** 2) / (2 * Math.cos(ANGLE) ** 2 * rise));
+  function perfectSpeed(hoopY, startY = START.y) {
+    const angle = launchAngle(startY);
+    const rise = HOOP_Z * Math.tan(angle) - (hoopY - startY);
+    return Math.sqrt((GRAVITY * HOOP_Z ** 2) / (2 * Math.cos(angle) ** 2 * rise));
   }
 
   /** Position on the force bar, from 0 to 1, of the perfect shot. */
@@ -25,18 +31,19 @@ const Shot = (() => {
   }
 
   /** Seconds a good shot needs to reach the hoop. */
-  function travelTime(hoopY) {
-    return HOOP_Z / (perfectSpeed(hoopY) * Math.cos(ANGLE));
+  function travelTime(hoopY, startY) {
+    return HOOP_Z / (perfectSpeed(hoopY, startY) * Math.cos(launchAngle(startY)));
   }
 
-  /** Creates a ball in flight; near misses are gently corrected towards the hoop. */
-  function launch(force, hoop) {
-    const perfect = perfectSpeed(hoop.y);
-    const gap = SLOWEST + force * (FASTEST - SLOWEST) - perfect;
-    const speed = perfect + (Math.abs(gap) < FORCE_HELP ? gap * 0.45 : gap);
-    const side = Math.abs(hoop.x) < SIDE_HELP ? hoop.x * 0.65 : 0;
-    const forward = speed * Math.cos(ANGLE);
-    return { ...START, vx: (side * forward) / HOOP_Z, vy: speed * Math.sin(ANGLE), vz: forward, scored: false, touched: false };
+  /** Creates a ball flying from `start` towards `aimX`; near misses are gently corrected towards the hoop. */
+  function launch(force, hoop, start = START, aimX = start.x) {
+    const gap = SLOWEST + force * (FASTEST - SLOWEST) - perfectSpeed(hoop.y);
+    const speed = perfectSpeed(hoop.y, start.y) + (Math.abs(gap) < FORCE_HELP ? gap * 0.3 : gap);
+    const offset = hoop.x - aimX;
+    const landing = aimX + (Math.abs(offset) < SIDE_HELP ? offset * 0.85 : 0);
+    const angle = launchAngle(start.y);
+    const forward = speed * Math.cos(angle);
+    return { ...start, vx: ((landing - start.x) * forward) / HOOP_Z, vy: speed * Math.sin(angle), vz: forward, scored: false, touched: false };
   }
 
   function bounce(ball, nx, ny, nz, strength) {
