@@ -107,7 +107,7 @@ Nel mockup figurine e premi si vedono ma non si vincono ancora giocando. I premi
 
 ## 6. Disegni e personaggi
 
-- Gli sfondi sono immagini di Mara. Originali: `C:\Users\Mara\Workspace\_materiale\lab\Top Pop minigiochi\Sport` (`basket.jpeg`, `calcio.jpeg`, `home.png`, `logo.jpeg`).
+- Gli sfondi sono immagini di Mara. Originali: `C:\Users\Mara\Workspace\_materiale\lab\Top Pop minigiochi\Top-Sport` (`basket.jpeg`, `calcio.jpeg`, `home.png`, `logo.jpeg`).
 - Gli animali sono quelli di Top-Pet. Le persone sono nello stile di Rosmarino: portiere, bambina che corre, giocatore di basket.
 - `park-sky.webp` e `park-town.webp` sono 757x824: non si deformano.
 - Contorno `#23264d`. Caratteri "Bagel Fat One" e Lexend. Le licenze dei caratteri si copiano da `../fiori/site/font/`.
