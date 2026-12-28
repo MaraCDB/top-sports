@@ -22,7 +22,7 @@ Un gioco del Lab di Mara, da solo e non dentro un altro gioco: un campetto di qu
 | Basket, calcio, corsa, frisbee: tiro, regole, tre modalità ciascuno | approvati |
 | Pagine dell'album (24 figurine) e giocatore di basket | approvati |
 | Quattro premi da mangiare | approvati |
-| Buccia di banana nella corsa | costruita, **manca il parere di Mara** |
+| Buccia di banana nella corsa | approvata |
 | Nome definitivo | aperto, vedi sezione 10 |
 | Documento di design, piano, gioco definitivo | da fare |
 
@@ -166,10 +166,9 @@ Vincoli, parole di Mara:
 
 Una alla volta, con una proposta:
 
-1. La buccia di banana va bene così? Prova: `http://localhost:5210/hurdles.html?mode=stages`.
-2. Nome sullo scaffale e nel titolo: proposta "Lab: Top Sports", dal suo logo. Lei lo chiama "Top-sports".
-3. I numeri delle figurine nella sezione 5 vanno bene?
-4. Suoni: quali e quanto presenti.
+1. Nome sullo scaffale e nel titolo: proposta "Lab: Top Sports", dal suo logo. Lei lo chiama "Top-sports".
+2. I numeri delle figurine nella sezione 5 vanno bene?
+3. Suoni: quali e quanto presenti.
 
 ## 11. Mappa del mockup
 
