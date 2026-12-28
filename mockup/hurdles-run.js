@@ -13,7 +13,7 @@ const Run = (() => {
     puddle: { seconds: 0.58, height: 0 }
   };
   const BOOST = { most: 0.035, window: 0.2 };
-  const RIVAL = { headStart: 62, mostLead: 215, easing: 70, rest: 60 };
+  const RIVAL = { headStart: 62, mostLead: 215, easing: 70, mostDelay: 58, rest: 60 };
   const SURPRISE = { width: 30, height: 40 };
   const ANIMALS = ["cane", "gatto", "coniglio", "criceto", "tartaruga"];
   const ROLLING = ["basketball", "football", "watermelon", "doughnut", "paper"];
@@ -33,7 +33,7 @@ const Run = (() => {
   /**
    * Creates a race made of sections, each with its own speed, obstacles and count.
    * With `isEven` the course always has the same length, so that two times can be compared.
-   * With a `rival` ({ who, seconds }) an animal runs too, slowing down when it is about to leave the screen, and late jumps give boosts that add up until a stumble.
+   * With a `rival` ({ who, seconds }) an animal runs too, changing speed when it is about to leave the screen, and late jumps give boosts that add up until a stumble.
    */
   function create(sections, { isEndless = false, isEven = false, rival = null } = {}, random = Math.random) {
     const nextCrossing = createCrossings(random, rival?.who);
@@ -78,10 +78,13 @@ const Run = (() => {
     race.boosted = { at: race.time, strength };
   }
 
-  function moveRival({ rival, x, finish }, dt) {
+  function moveRival(race, dt) {
+    const { rival, x, finish } = race;
     const ownSpeed = (finish - RIVAL.headStart) / rival.seconds;
     const eagerness = Math.max(0, Math.min(1, (x + RIVAL.mostLead - rival.x) / RIVAL.easing));
-    rival.x = Math.min(finish + RIVAL.rest, rival.x + ownSpeed * eagerness * dt);
+    const hurry = Math.max(0, Math.min(1, (x - rival.x) / RIVAL.mostDelay));
+    const extraSpeed = Math.max(0, race.speed * pace(race) - ownSpeed) * hurry;
+    rival.x = Math.min(finish + RIVAL.rest, rival.x + (ownSpeed * eagerness + extraSpeed) * dt);
   }
 
   const isFirst = ({ rival, finish }) => rival.x < finish;

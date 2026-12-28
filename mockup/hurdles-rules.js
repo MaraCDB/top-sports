@@ -29,7 +29,7 @@ const Sport = {
     { speed: 320, count: 16, kinds: EVERY_KIND, crossingEvery: 3, rhythm: { least: 330, extra: 240 }, name: "Corsa scatenata", hint: "Tocca per partire! Si va fortissimo" }
   ],
   difficulties: [
-    { id: "easy", name: "Facile", raceSpeed: 220, rival: { who: "tartaruga", seconds: 39.5 }, steps: [0, 1, 2, 3] },
+    { id: "easy", name: "Facile", raceSpeed: 220, rival: { who: "tartaruga", seconds: 40.5 }, steps: [0, 1, 2, 3] },
     { id: "medium", name: "Medio", raceSpeed: 265, rival: { who: "gatto", seconds: 31.5 }, steps: [2, 3, 4] },
     { id: "hard", name: "Difficile", raceSpeed: 320, rival: { who: "coniglio", seconds: 25 }, steps: [4, 5] }
   ],
