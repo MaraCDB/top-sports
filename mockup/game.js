@@ -16,7 +16,7 @@ const REACH = { side: 0.8, height: 0.2 };
 const asked = new URLSearchParams(location.search).get("mode");
 const mode = Match.MODES.includes(asked) ? asked : "stages";
 
-let match = Match.create(mode, Math.min(Scoreboard.read().stage, Match.STAGES.length - 1));
+let match = Match.create(mode, { stage: Math.min(Scoreboard.read().stage, Match.STAGES.length - 1) });
 let motion = { ...Match.motion(match) };
 let phase = "ready";
 let turn = 0;
@@ -59,18 +59,24 @@ function moveHoop(dt) {
   hoop = hoopAt(turn);
 }
 
-function startMatch(stage) {
-  match = Match.create(mode, stage);
+function startMatch(settings) {
+  match = Match.create(mode, settings);
   phase = "ready";
   say(Match.motion(match).hint);
   court.focus({ preventScroll: true });
 }
 
+function chooseDifficulty() {
+  phase = "over";
+  Scoreboard.askDifficulty(mode, (difficulty) => startMatch({ difficulty }));
+}
+
 function endMatch() {
   phase = "over";
-  const nextStage = Match.isLastStage(match) ? 0 : match.stage + 1;
-  if (mode === "stages") Scoreboard.save({ stage: nextStage });
-  Scoreboard.finish(match, () => startMatch(mode === "stages" ? nextStage : 0));
+  const { difficulty } = match;
+  const stage = Match.isLastStage(match) ? 0 : match.stage + 1;
+  if (mode === "stages") Scoreboard.save({ stage });
+  Scoreboard.finish(match, { onAgain: () => startMatch(mode === "stages" ? { stage } : { difficulty }), onDifficulty: chooseDifficulty });
 }
 
 function beginCharge() {
@@ -328,5 +334,6 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 fitCanvas();
-say(Match.motion(match).hint);
+if (mode === "stages") say(Match.motion(match).hint);
+else chooseDifficulty();
 requestAnimationFrame(frame);

@@ -6,14 +6,16 @@
 #ending { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 14px; background: #23264d99; outline: none; }
 #ending[hidden] { display: none; }
 #card { display: grid; justify-items: center; gap: 12px; width: min(100%, 340px); max-height: 100%; padding: 16px 20px 22px; text-align: center; background: #fff8e8; border: 4px solid #23264d; border-radius: 28px; box-shadow: 0 6px 0 #23264d; }
-#picture { height: clamp(110px, 32vh, 230px); }
+#picture { height: clamp(100px, 22vh, 200px); }
 #title { margin: 0; font: 400 32px/1.05 "Bagel Fat One", sans-serif; }
 #detail { margin: 6px 0 0; font-size: 17px; }
 #choices { display: grid; gap: 14px; width: 100%; animation: arrive .6s step-end; }
-#choices > * { display: grid; place-items: center; min-height: 54px; padding: 4px 16px; color: #23264d; font: 400 22px/1.1 "Bagel Fat One", sans-serif; text-decoration: none; background: #fff; border: 4px solid #23264d; border-radius: 999px; box-shadow: 0 5px 0 #23264d; cursor: pointer; touch-action: manipulation; }
-#choices > #again { background: #ffc629; }
+#choices > * { display: grid; place-items: center; min-height: 54px; padding: 4px 16px; color: #23264d; font: 400 22px/1.1 "Bagel Fat One", sans-serif; background: #fff; border: 4px solid #23264d; border-radius: 999px; box-shadow: 0 5px 0 #23264d; cursor: pointer; touch-action: manipulation; }
+#choices > :first-child { background: #ffc629; }
 #choices > :active { translate: 0 3px; box-shadow: 0 2px 0 #23264d; }
 #choices > :focus-visible { outline: 4px solid #1f6fbd; outline-offset: 3px; }
+#choices small { font: 600 14px/1.2 Lexend, sans-serif; }
+.to-park { z-index: 3; }
 @keyframes arrive { from { visibility: hidden; } to { visibility: visible; } }
 @media (orientation: landscape) and (max-height: 560px) {
   #card { grid-template-columns: auto 1fr; align-items: center; column-gap: 20px; width: min(100%, 480px); }

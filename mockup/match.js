@@ -7,18 +7,25 @@ const Match = (() => {
     { side: 1, lift: 1, pace: 0.75, name: "Va dappertutto", hint: "Guarda dove va e se è alto o basso" },
     { side: 1, lift: 1, pace: 1, name: "Canestro scatenato", hint: "Occhio, non sta fermo un attimo!" }
   ];
-  const LIVELIER_STEPS = 5;
+  const DIFFICULTIES = [
+    { id: "easy", name: "Facile", steps: [0, 0, 1, 1, 2] },
+    { id: "medium", name: "Medio", steps: [0, 1, 2, 3, 4] },
+    { id: "hard", name: "Difficile", steps: [2, 3, 4, 4, 5] }
+  ];
   const GOAL = 5;
   const BALLS = 10;
   const SECONDS = 120;
   const MODES = ["stages", "balls", "minutes"];
 
-  const create = (mode, stage = 0) => ({ mode, stage, made: 0, shots: [], seconds: SECONDS, isRunning: false });
+  const create = (mode, { stage = 0, difficulty = DIFFICULTIES[0] } = {}) => ({ mode, stage, difficulty, made: 0, shots: [], seconds: SECONDS, isRunning: false });
 
   const progress = ({ mode, shots, seconds }) => (mode === "balls" ? shots.length / BALLS : 1 - seconds / SECONDS);
 
   /** The way the hoop moves at this point of the match. */
-  const motion = (match) => STAGES[match.mode === "stages" ? match.stage : Math.min(LIVELIER_STEPS - 1, Math.floor(progress(match) * LIVELIER_STEPS))];
+  function motion(match) {
+    const { steps } = match.difficulty;
+    return STAGES[match.mode === "stages" ? match.stage : steps[Math.min(steps.length - 1, Math.floor(progress(match) * steps.length))]];
+  }
 
   /** Counts a shot as soon as its result is known. */
   function count(match, isMade) {
@@ -34,5 +41,5 @@ const Match = (() => {
   const isOver = ({ mode, made, shots, seconds }) => ({ stages: made >= GOAL, balls: shots.length >= BALLS, minutes: seconds === 0 })[mode];
   const isLastStage = ({ stage }) => stage === STAGES.length - 1;
 
-  return { BALLS, GOAL, MODES, STAGES, count, create, isLastStage, isOver, motion, tick };
+  return { BALLS, DIFFICULTIES, GOAL, MODES, STAGES, count, create, isLastStage, isOver, motion, tick };
 })();

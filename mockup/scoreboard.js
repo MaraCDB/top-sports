@@ -1,14 +1,14 @@
 const Scoreboard = (() => {
   const KEY = "lab-sport-mockup-basket";
   const VERSION = 1;
-  const FRESH = { version: VERSION, stage: 0, balls: 0, minutes: 0 };
+  const FRESH = { version: VERSION, stage: 0 };
   const BALL = `<svg viewBox="-11 -11 22 22" aria-hidden="true"><circle r="9.5" fill="#ff8a1f" stroke="#23264d" stroke-width="2.5"/><path d="M-9 0H9M0-9V9M-6-7Q-1 0-6 7M6-7Q1 0 6 7" fill="none" stroke="#23264d" stroke-width="1.5"/></svg>`;
   const MISS = `<svg viewBox="-11 -11 22 22" aria-hidden="true"><path d="M-5-5L5 5M5-5L-5 5" stroke="#23264d" stroke-width="4" stroke-linecap="round"/></svg>`;
   const EMPTY = `<svg viewBox="-11 -11 22 22" aria-hidden="true"><circle r="9" fill="none" stroke="#23264d80" stroke-width="2.5" stroke-dasharray="4 3"/></svg>`;
   const counter = document.getElementById("counter");
   const ending = document.getElementById("ending");
   const picture = document.getElementById("picture");
-  const again = document.getElementById("again");
+  const choices = document.getElementById("choices");
   let shown = "";
 
   function read() {
@@ -33,7 +33,7 @@ const Scoreboard = (() => {
   const slots = (marks, total) => Array.from({ length: total }, (_, index) => (index < marks.length ? (marks[index] ? BALL : MISS) : EMPTY)).join("");
 
   const COUNTERS = {
-    stages: ({ stage, made }) => ({ label: `Tappa ${stage + 1}, ${baskets(made)} su ${Match.GOAL}`, html: `<b>Tappa ${stage + 1}</b><span class="slots">${slots(Array(made).fill(true), Match.GOAL)}</span>` }),
+    stages: ({ stage, made }) => ({ label: `Livello ${stage + 1}, ${baskets(made)} su ${Match.GOAL}`, html: `<b>Livello ${stage + 1}</b><span class="slots">${slots(Array(made).fill(true), Match.GOAL)}</span>` }),
     balls: ({ shots, made }) => ({ label: `${baskets(made)}, palloni rimasti ${Match.BALLS - shots.length}`, html: `<span class="slots">${slots(shots, Match.BALLS)}</span>` }),
     minutes: ({ seconds, made }) => ({ label: `${baskets(made)}, tempo ${clock(seconds)}`, html: `<b class="time">${clock(seconds)}</b><span class="slots">${BALL}</span><b>${made}</b>` })
   };
@@ -48,31 +48,57 @@ const Scoreboard = (() => {
   }
 
   function describeStage(match) {
-    if (Match.isLastStage(match)) return { pose: "spin", title: "Tutte le tappe fatte!", detail: "Hai domato anche il canestro scatenato", button: "Ricomincia" };
-    return { pose: "win", title: `Tappa ${match.stage + 1} superata!`, detail: `Adesso: ${Match.STAGES[match.stage + 1].name}`, button: "Avanti" };
+    if (Match.isLastStage(match)) return { pose: "spin", title: "Tutti i livelli fatti!", detail: "Hai domato anche il canestro scatenato", button: "Ricomincia" };
+    return { pose: "win", title: `Livello ${match.stage + 1} superato!`, detail: `Adesso: ${Match.STAGES[match.stage + 1].name}`, button: "Avanti" };
   }
 
-  function describeChallenge({ mode, made }) {
-    const best = read()[mode];
+  const recordKey = (mode, difficulty) => `${mode}-${difficulty.id}`;
+  const bestOf = (mode, difficulty) => read()[recordKey(mode, difficulty)] ?? 0;
+
+  function describeChallenge({ mode, made, difficulty }) {
+    const best = bestOf(mode, difficulty);
     const isRecord = made > best;
-    if (isRecord) save({ [mode]: made });
+    if (isRecord) save({ [recordKey(mode, difficulty)]: made });
     const title = mode === "balls" ? `${made} su ${Match.BALLS}` : baskets(made);
     if (isRecord) return { pose: "win", title, detail: best ? `Nuovo record! Prima era ${best}` : "Ecco il tuo primo record!", button: "Ancora" };
     if (made === 0) return { pose: "shock", title, detail: "Che palla dispettosa! Ci riprovi?", button: "Ancora" };
     return { pose: "spin", title, detail: made === best ? `Come il tuo record: ${best}` : `Il tuo record è ${best}`, button: "Ancora" };
   }
 
-  /** Opens the closing panel and calls onAgain when the player goes on. */
-  function finish(match, onAgain) {
-    const { pose, title, detail, button } = match.mode === "stages" ? describeStage(match) : describeChallenge(match);
+  function open({ pose, title, detail, actions }) {
     picture.src = Player.url(pose);
     document.getElementById("title").textContent = title;
     document.getElementById("detail").textContent = detail;
-    again.textContent = button;
-    again.onclick = () => { ending.hidden = true; onAgain(); };
+    choices.replaceChildren(...actions.map(({ label, note = "", run }) => {
+      const button = document.createElement("button");
+      button.append(label);
+      if (note) button.append(Object.assign(document.createElement("small"), { textContent: note }));
+      button.addEventListener("click", () => { ending.hidden = true; run(); });
+      return button;
+    }));
     ending.hidden = false;
     ending.focus({ preventScroll: true });
   }
 
-  return { finish, read, save, show };
+  const leave = () => { location.href = "basket-modes.html"; };
+
+  /** Asks how lively the hoop should be, showing the record of each choice. */
+  function askDifficulty(mode, onChoice) {
+    const actions = Match.DIFFICULTIES.map((difficulty) => {
+      const best = bestOf(mode, difficulty);
+      return { label: difficulty.name, note: best ? `Record ${best}` : "", run: () => onChoice(difficulty) };
+    });
+    open({ pose: "hold", title: "Quanto difficile?", detail: "Più è difficile, più il canestro si muove", actions });
+  }
+
+  /** Opens the closing panel with what the player can do next. */
+  function finish(match, { onAgain, onDifficulty }) {
+    const isStages = match.mode === "stages";
+    const { pose, title, detail, button } = isStages ? describeStage(match) : describeChallenge(match);
+    const actions = [{ label: button, run: onAgain }, { label: "Cambia modo", run: leave }];
+    if (!isStages) actions.splice(1, 0, { label: "Cambia difficoltà", run: onDifficulty });
+    open({ pose, title, detail: isStages ? detail : `${match.difficulty.name}. ${detail}`, actions });
+  }
+
+  return { askDifficulty, finish, read, save, show };
 })();
