@@ -1,5 +1,5 @@
 const RUNNER_PICTURES = { ready: "art/runner-ready.webp", hold: "art/runner-ready.webp", win: "art/runner-happy.webp", spin: "art/runner-jump.webp", shock: "art/runner-stumble.webp", run: "art/runner-run.webp" };
-const EVERY_KIND = ["cone", "hurdle", "puddle", "tyres"];
+const EVERY_KIND = ["cone", "hurdle", "puddle", "tyres", "banana"];
 const HURDLE_MARK = `<svg viewBox="-11 -11 22 22" aria-hidden="true"><path d="M-6-2V9M6-2V9" stroke="#23264d" stroke-width="3" stroke-linecap="round"/><rect x="-10" y="-8" width="20" height="8" rx="2" fill="#fff" stroke="#23264d" stroke-width="2.5"/><path d="M-5-6.5H0L-3-1.5H-7ZM4-6.5H8L6-1.5H2Z" fill="#e0342a"/></svg>`;
 const inSeconds = (value) => value.toFixed(1).replace(".", ",");
 const RIVALS = { tartaruga: "la tartaruga", gatto: "il gattino", coniglio: "il coniglietto" };
@@ -21,8 +21,8 @@ const Sport = {
     { mode: "minutes", name: "2 minuti", rule: "Salta più ostacoli che puoi", pose: "win", color: "#ffd23f", badge: "2:00" }
   ],
   stages: [
-    { speed: 210, count: 6, kinds: ["cone", "hurdle"], opening: ["cone", "hurdle"], name: "Coni e ostacoli", hint: "Tocca per partire, poi tocca per saltare!" },
-    { speed: 225, count: 8, kinds: ["cone", "hurdle", "puddle"], opening: ["cone", "puddle"], name: "Pozzanghere", hint: "Tocca per partire! Per le pozzanghere tieni premuto" },
+    { speed: 210, count: 6, kinds: ["cone", "hurdle", "banana"], opening: ["cone", "banana", "hurdle"], name: "Coni e bucce", hint: "Tocca per partire, poi tocca per saltare!" },
+    { speed: 225, count: 8, kinds: ["cone", "hurdle", "puddle", "banana"], opening: ["cone", "puddle"], name: "Pozzanghere", hint: "Tocca per partire! Per le pozzanghere tieni premuto" },
     { speed: 240, count: 10, kinds: EVERY_KIND, opening: ["hurdle", "tyres", "puddle"], name: "Gomme alte", hint: "Tocca per partire! Per le gomme tieni premuto" },
     { speed: 260, count: 12, kinds: EVERY_KIND, crossingEvery: 4, name: "Chi attraversa?", hint: "Tocca per partire! Occhio a chi attraversa" },
     { speed: 290, count: 14, kinds: EVERY_KIND, crossingEvery: 4, rhythm: { least: 350, extra: 200 }, name: "Più veloce", hint: "Tocca per partire! Adesso si corre di più" },
@@ -46,7 +46,7 @@ const Sport = {
 };
 
 if (typeof Treats !== "undefined" && Treats.isOn) {
-  Object.assign(Sport.stages[0], { kinds: EVERY_KIND, opening: ["cone", "puddle", "hurdle", "tyres"], hint: "Tocca per partire! Per coppa e gelato sciolto tieni premuto" });
+  Object.assign(Sport.stages[0], { kinds: EVERY_KIND, opening: ["cone", "puddle", "banana", "hurdle", "tyres"], hint: "Tocca per partire! Per coppa e gelato sciolto tieni premuto" });
 }
 
 const Match = (() => {

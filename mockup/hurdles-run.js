@@ -3,6 +3,7 @@ const Run = (() => {
   const BODY = 15;
   const FORGIVEN_HEIGHT = 0.8;
   const STUMBLE = { speed: 0.25, seconds: 0.9 };
+  const SLIP = { slide: 0.65, sit: 0.4, rise: 0.45, push: 0.8 };
   const PACE_EASING = 3;
   const GAP = { least: 400, extra: 130 };
   const USUAL_ROOM = 540;
@@ -10,7 +11,8 @@ const Run = (() => {
     cone: { width: 26, height: 30 },
     hurdle: { width: 18, height: 44 },
     tyres: { width: 40, height: 74 },
-    puddle: { seconds: 0.58, height: 0 }
+    puddle: { seconds: 0.58, height: 0 },
+    banana: { width: 44, height: 0, recovery: 0.6 }
   };
   const BOOST = { most: 0.035, window: 0.2 };
   const RIVAL = { headStart: 62, mostLead: 215, easing: 70, mostDelay: 58, rest: 60 };
@@ -45,7 +47,7 @@ const Run = (() => {
         const choices = kinds.filter((name) => name !== previous?.kind);
         const kind = opening[index] ?? choices[Math.floor(random() * choices.length)];
         const obstacle = isCrossing ? nextCrossing() : { kind, width: KINDS[kind].width ?? KINDS[kind].seconds * speed, height: KINDS[kind].height };
-        obstacles.push({ ...obstacle, speed, gap: rhythm.least + random() * rhythm.extra, hitAt: null });
+        obstacles.push({ ...obstacle, speed, gap: rhythm.least + random() * rhythm.extra + (KINDS[obstacle.kind]?.recovery ?? 0) * speed, hitAt: null });
       }
     });
     const total = (key) => obstacles.reduce((sum, obstacle) => sum + obstacle[key], 0);
@@ -56,10 +58,27 @@ const Run = (() => {
       obstacle.x = x;
       x += obstacle.width + obstacle.gap * stretch;
     });
-    return { speed, obstacles, finish: isEndless ? Infinity : x, next: 0, cleared: 0, x: 0, y: 0, vy: 0, time: 0, held: false, heldFor: 0, askedAt: -1, stumbledAt: -9, hits: 0, done: false, rival: rival && { ...rival, x: RIVAL.headStart }, boost: 0, leapSlack: Infinity, boosted: null };
+    return { speed, obstacles, finish: isEndless ? Infinity : x, next: 0, cleared: 0, x: 0, y: 0, vy: 0, time: 0, held: false, heldFor: 0, askedAt: -1, stumbledAt: -9, slippedAt: -9, hits: 0, done: false, rival: rival && { ...rival, x: RIVAL.headStart }, boost: 0, leapSlack: Infinity, boosted: null };
   }
 
-  const pace = (race) => (1 + race.boost) * (STUMBLE.speed + (1 - STUMBLE.speed) * Math.min(1, (race.time - race.stumbledAt) / STUMBLE.seconds));
+  /** Tells which part of a slip the runner is in ("slide", "sit" or "rise") and how far along it is, from 0 to 1. */
+  function slipOf({ time, slippedAt }) {
+    const since = time - slippedAt;
+    if (since < SLIP.slide) return { part: "slide", along: since / SLIP.slide };
+    if (since < SLIP.slide + SLIP.sit) return { part: "sit", along: (since - SLIP.slide) / SLIP.sit };
+    if (since < SLIP.slide + SLIP.sit + SLIP.rise) return { part: "rise", along: (since - SLIP.slide - SLIP.sit) / SLIP.rise };
+    return null;
+  }
+
+  const SLIP_PACES = { slide: (along) => 1 + SLIP.push * (1 - along), sit: () => 0, rise: (along) => along };
+
+  function pace(race) {
+    const slip = slipOf(race);
+    if (slip) return SLIP_PACES[slip.part](slip.along);
+    return (1 + race.boost) * (STUMBLE.speed + (1 - STUMBLE.speed) * Math.min(1, (race.time - race.stumbledAt) / STUMBLE.seconds));
+  }
+
+  const isDown = (race) => ["slide", "sit"].includes(slipOf(race)?.part);
 
   function slackOf(race) {
     const ahead = race.obstacles[race.next];
@@ -99,6 +118,7 @@ const Run = (() => {
 
   /** Starts a jump, or remembers the press for a moment when the runner is about to land. */
   function press(race) {
+    if (isDown(race)) return;
     race.held = true;
     if (race.y > 0) race.askedAt = race.time;
     else leap(race);
@@ -110,6 +130,7 @@ const Run = (() => {
   function touches(race, obstacle) {
     if (obstacle.hitAt !== null) return false;
     if (obstacle.kind === "puddle") return race.y === 0 && race.x > obstacle.x + 14 && race.x < obstacle.x + obstacle.width - 14;
+    if (obstacle.kind === "banana") return race.y === 0 && race.x > obstacle.x + 4 && race.x < obstacle.x + obstacle.width - 4;
     return race.y < obstacle.height * FORGIVEN_HEIGHT && race.x + BODY > obstacle.x + 4 && race.x - BODY < obstacle.x + obstacle.width - 4;
   }
 
@@ -146,13 +167,14 @@ const Run = (() => {
     }
     if (!touches(race, ahead)) return null;
     ahead.hitAt = race.time;
-    race.stumbledAt = race.time;
+    race.stumbledAt = ahead.kind === "banana" ? -9 : race.time;
+    race.slippedAt = ahead.kind === "banana" ? race.time : -9;
     race.hits += 1;
     race.boost = 0;
     race.boosted = null;
     return ahead;
   }
 
-  return { create, press, release, step, isFirst, BOOST, STUMBLE };
+  return { create, press, release, step, slipOf, isFirst, BOOST, STUMBLE };
 })();
 if (typeof module !== "undefined") module.exports = Run;

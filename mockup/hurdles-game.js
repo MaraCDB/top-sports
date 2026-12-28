@@ -18,7 +18,8 @@ const HITS = {
   cone: "Ops, il cono! Continua a correre",
   hurdle: "Ops, l'ostacolo! Continua a correre",
   tyres: Treats.isOn ? "Patatrac! Per la coppa tieni premuto" : "Patatrac! Per le gomme tieni premuto",
-  puddle: Treats.isOn ? "Splash! Per il gelato sciolto tieni premuto" : "Splash! Per le pozzanghere tieni premuto"
+  puddle: Treats.isOn ? "Splash! Per il gelato sciolto tieni premuto" : "Splash! Per le pozzanghere tieni premuto",
+  banana: "Che scivolone! Su, si riparte"
 };
 const messageFor = (hit) => (hit.kind === "surprise" ? Surprises.MESSAGES[hit.who] : HITS[hit.kind]);
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -129,7 +130,36 @@ const DRAWINGS = {
   }
 };
 
+const PEEL = [
+  ["#ffd23f", "M-6-30C-34-34-70-14-84 8Q-78 18-68 12C-50 0-32-4-14-2Z"],
+  ["#ffd23f", "M6-30C34-34 70-14 84 8Q78 18 68 12C50 0 32-4 14-2Z"],
+  ["#fff3b8", "M-16-26C-34-8-34 12-26 26Q-14 30-10 20C-8 8-2 0 4-8Z"],
+  ["#ffe27a", "M16-26C34-8 34 12 26 26Q14 30 10 20C8 8 2 0-4-8Z"],
+  ["#ffd23f", "M-18-22Q-14-44-6-56L8-56Q14-42 18-22Q0-10-18-22Z"],
+  ["#8a5a3c", "M-7-54L-5-68L8-68L9-54Z"]
+].map(([fill, outline]) => ({ fill, outline: new Path2D(outline) }));
+
+function drawPeel(x, y, angle = 0) {
+  pen.save();
+  pen.translate(x, y);
+  pen.rotate(angle);
+  pen.scale(0.32, 0.32);
+  pen.lineJoin = "round";
+  pen.lineWidth = 8;
+  pen.strokeStyle = INK;
+  PEEL.forEach(({ fill, outline }) => {
+    pen.fillStyle = fill;
+    pen.fill(outline);
+    pen.stroke(outline);
+  });
+  pen.restore();
+}
+
 function drawObstacle(obstacle, screenX) {
+  if (obstacle.kind === "banana") {
+    if (obstacle.hitAt === null) drawPeel(screenX + obstacle.width / 2, GROUND.feet - 5);
+    return;
+  }
   if (obstacle.kind === "surprise") {
     const sinceHit = obstacle.hitAt === null ? null : race.time - obstacle.hitAt;
     Surprises.drawCrossing(pen, obstacle, { distance: screenX + obstacle.width / 2 - RUNNER.x, runnerX: RUNNER.x, feet: GROUND.feet, time: race.time, sinceHit });
@@ -228,7 +258,70 @@ function currentFrame() {
   return Math.floor((race.x / RUNNER.stride) * 8) % 8;
 }
 
+const SEAT = { crown: 46, waist: 188, drop: 40, head: { x: 10, y: -68 } };
+
+function drawFrame(frame, top = 0, bottom = RUNNER.cellHeight) {
+  const { cellWidth, centre, sole, scale } = RUNNER;
+  pen.drawImage(runnerSheet, frame * cellWidth, top, cellWidth, bottom - top, -centre * scale, (top - sole) * scale, cellWidth * scale, (bottom - top) * scale);
+}
+
+function drawLeg(points, shoe) {
+  const trace = () => { pen.beginPath(); points.forEach(([x, y]) => pen.lineTo(x, y)); };
+  pen.lineCap = "round";
+  pen.lineJoin = "round";
+  [[INK, 14], ["#b0703f", 8]].forEach(([color, width]) => {
+    trace();
+    pen.strokeStyle = color;
+    pen.lineWidth = width;
+    pen.stroke();
+  });
+  const [x, y] = points[points.length - 1];
+  pen.save();
+  pen.translate(x, y);
+  pen.rotate(shoe);
+  box(-5, -13, 11, 20, 5, "#ffffff");
+  pen.restore();
+}
+
+function drawSeated() {
+  drawLeg([[4, -11], [24, -13], [40, -9]], 0.25);
+  drawLeg([[4, -8], [22, -7], [42, -5]], -0.1);
+  box(-12, -17, 32, 17, 8, "#ee5a35");
+  pen.save();
+  pen.translate(0, SEAT.drop * RUNNER.scale);
+  drawFrame(FRAMES.stumble + 1, SEAT.crown, SEAT.waist);
+  pen.restore();
+}
+
+const flight = (from, to, along, rise) => from + (to - from) * along - Math.sin(along * Math.PI) * rise;
+
+function drawSlip({ part, along }) {
+  const { x } = RUNNER;
+  const { feet } = GROUND;
+  const head = { x: x + SEAT.head.x, y: feet + SEAT.head.y };
+  oval(x, feet + 1, part === "rise" ? 25 : 34, 6, "#23264d44", 0);
+  if (part === "slide") drawPeel(x + 26, feet - 1);
+  pen.save();
+  pen.translate(x, feet);
+  if (part === "slide") {
+    const lean = calm.matches ? 0.3 : Math.min(1, along / 0.2) * 0.62 + Math.sin(along * 18) * 0.06;
+    pen.translate(26 * Math.min(1, along / 0.2), -9);
+    pen.rotate(-lean);
+    drawFrame(FRAMES.happy);
+  } else if (part === "sit") drawSeated();
+  else drawFrame(FRAMES.stumble + 1);
+  pen.restore();
+  const fallen = calm.matches ? 1 : Math.min(1, along / 0.6);
+  if (part === "sit") drawPeel(flight(x + 26, head.x, fallen, 0), flight(feet - 1, head.y, fallen, 40), fallen * Math.PI * 2);
+  if (part === "rise" && !calm.matches) drawPeel(head.x - along * 190, flight(head.y, feet - 30, along, 60), -along * 7);
+}
+
 function drawRunner() {
+  const slip = phase === "running" ? Run.slipOf(race) : null;
+  if (slip && runnerSheet.naturalWidth) {
+    drawSlip(slip);
+    return;
+  }
   oval(RUNNER.x, GROUND.feet + 1, 25 - Math.min(12, race.y * 0.11), 6, "#23264d44", 0);
   if (!runnerSheet.complete || !runnerSheet.naturalWidth) return;
   const { cellWidth, cellHeight, scale, centre, sole } = RUNNER;
@@ -236,11 +329,13 @@ function drawRunner() {
 }
 
 function drawStreaks() {
-  if (calm.matches || race.boost < 0.02 || phase !== "running") return;
-  const count = Math.min(5, Math.ceil(race.boost / 0.07));
+  const isSliding = Run.slipOf(race)?.part === "slide";
+  if (calm.matches || (race.boost < 0.02 && !isSliding) || phase !== "running") return;
+  const strength = isSliding ? 0.35 : race.boost;
+  const count = Math.min(5, Math.ceil(strength / 0.07));
   pen.lineCap = "round";
   for (let index = 0; index < count; index += 1) {
-    const length = 18 + race.boost * 60;
+    const length = 18 + strength * 60;
     const right = RUNNER.x - 34 - ((race.x * 0.6 + index * 23) % 26);
     const y = GROUND.feet - race.y - 16 - index * 18;
     pen.beginPath();
