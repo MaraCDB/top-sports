@@ -5,44 +5,43 @@ const INK = "#23264d";
 const FULL = Math.PI * 2;
 const STEP = 1 / 240;
 const CHARGE_SECONDS = 1.25;
-const WINDS = { none: 0, light: 14, strong: 26 };
-const GROUND = { wall: 440, feet: 548 };
-const SCENE = { width: 757, wall: 824, drift: 0.35 };
+const GROUND = { wall: 440, feet: 556 };
+const SCENE = { width: 757, wall: 824, drift: 0.4 };
 const HAND = { left: 46, right: 170, low: 60, high: 210 };
 const DOG_PLACE = 285;
-const PET_UNITS = 276;
-const AFTER = { fetch: 0.75, throwBack: 1.35, end: 1.95 };
+const DISC_PLACE = 96;
+const PET = { height: 82, units: 276 };
+const STRIDE = 150;
+const AFTER = { skip: 0.7, cover: 2.3, swap: 2.6, end: 2.9 };
 const HINT = "Tieni premuto e rilascia per lanciare";
 const FLOWERS = ["#ffffff", "#ff8fc0", "#ffe45e"];
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-const OUTCOMES = {
-  acrobatic: (metres) => `Presa acrobatica! ${metres} metri`,
-  caught: (metres) => `Preso al volo! ${metres} metri`,
-  early: () => "Sbonk! Salto troppo presto: ora ha un cappello",
-  late: () => "Sbonk! Un cappello nuovo: tocca un po' prima",
-  weak: () => "Troppo piano: tieni premuto di più"
+const TOUCHED = {
+  tree: "Frusc! Dentro le foglie",
+  kite: "Ops! Un aquilone",
+  gull: "Passaggio gratis dal gabbiano!"
 };
 
 const loadPicture = (source) => Object.assign(new Image(), { src: source });
 const sky = loadPicture("art/park-sky.webp");
 const town = loadPicture("art/park-town.webp");
 
-const totals = { made: 0, tries: 0, best: 0 };
-let windName = "none";
+let best = 0;
+let throws = 0;
 let phase = "ready";
 let clock = 0;
 let charge = 0;
+let isHeld = false;
 let hand = { x: 96, height: 110 };
 let camera = 0;
-let dogX = DOG_PLACE;
 let flight = null;
-let decidedAt = 0;
+let caughtAt = 0;
+let isRecord = false;
 let view = { width: 390, height: 634, scale: 1 };
 
 const say = (text) => { messageBox.textContent = text; };
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const force = () => { const lap = (charge / CHARGE_SECONDS) % 2; return lap > 1 ? 2 - lap : lap; };
-const isCatch = (result) => result === "caught" || result === "acrobatic";
 
 function followPointer(event) {
   const box = meadow.getBoundingClientRect();
@@ -54,22 +53,16 @@ function followPointer(event) {
   };
 }
 
-function showScore() {
-  document.getElementById("made").textContent = totals.made;
-  document.getElementById("tries").textContent = totals.tries;
-}
-
 function prepare() {
-  if (flight) dogX = flight.dog.x;
   flight = null;
+  camera = 0;
   phase = "ready";
+  say(HINT);
 }
 
 function press(event) {
-  if (phase === "flying") {
-    Throw.jump(flight);
-    return;
-  }
+  isHeld = true;
+  if (phase === "after" && clock - caughtAt > AFTER.skip && clock - caughtAt < AFTER.cover) caughtAt = clock - AFTER.cover;
   if (phase !== "ready") return;
   if (event) followPointer(event);
   phase = "charging";
@@ -78,58 +71,49 @@ function press(event) {
 }
 
 function release() {
+  isHeld = false;
   if (phase !== "charging") return;
   if (charge < 0.12) {
     phase = "ready";
     say("Tieni premuto più a lungo, poi rilascia");
     return;
   }
-  flight = Throw.launch({ force: force(), x: camera + hand.x, height: hand.height, dogX, wind: WINDS[windName], phase: Math.random() * FULL });
+  flight = Flight.launch({ force: force(), x: hand.x, height: hand.height, dogX: DOG_PLACE, random: Math.random });
   phase = "flying";
-  totals.tries += 1;
-  showScore();
-  say(flight.isWeak ? "" : "Quando il frisbee scende, tocca: salta!");
+  throws += 1;
+  say("Tieni premuto: sale. Lascia: scende");
 }
 
 function cancelPress() {
+  isHeld = false;
   if (phase === "charging") phase = "ready";
 }
 
-function decide(result) {
+function finish() {
   phase = "after";
-  decidedAt = clock;
-  const metres = Throw.metres(flight);
-  const isRecord = isCatch(result) && metres > totals.best;
-  say(OUTCOMES[result](metres) + (isRecord && totals.best ? ", nuovo record!" : ""));
-  if (!isCatch(result)) return;
-  totals.made += 1;
-  totals.best = Math.max(totals.best, metres);
-  showScore();
-}
-
-function settleDog(dt) {
-  const { dog } = flight;
-  if (flight.result === "weak") {
-    dog.x += clamp(flight.x - dog.x, -260 * dt, 260 * dt);
-    return;
-  }
-  if (dog.jumpedAt === null) return;
-  const part = (flight.time - dog.jumpedAt + clock - decidedAt) / Throw.DOG.air;
-  dog.y = Math.max(0, 4 * Throw.DOG.jump * part * (1 - part));
+  caughtAt = clock;
+  const metres = Flight.metres(flight);
+  isRecord = metres > best;
+  say(flight.result === "low" ? "Preso! Era troppo vicino al cane" : "Preso! La spinta era finita");
+  if (!isRecord) return;
+  best = metres;
+  document.getElementById("best").textContent = best;
 }
 
 function update(dt) {
   clock += dt;
   if (phase === "charging") charge += dt;
   if (phase === "flying") {
-    const result = Throw.step(flight, dt);
-    if (result) decide(result);
+    Flight.step(flight, isHeld, dt).forEach((kind) => { if (TOUCHED[kind]) say(TOUCHED[kind]); });
+    camera = Math.max(camera, flight.x - DISC_PLACE - Math.max(0, hand.x - DISC_PLACE) * Math.max(0, 1 - flight.time));
+    if (flight.result) finish();
   } else if (phase === "after") {
-    settleDog(dt);
-    if (clock - decidedAt > AFTER.end) prepare();
+    const age = clock - caughtAt;
+    const slow = Math.max(0, 1 - age / 0.7);
+    flight.dog.x += flight.speed * slow * dt;
+    camera += (flight.dog.x - 195 - camera) * Math.min(1, dt * 4);
+    if (age >= AFTER.end || (calm.matches && age >= AFTER.cover)) prepare();
   }
-  const goal = phase === "flying" && !flight.isWeak ? flight.x - 215 : (flight?.dog.x ?? dogX) - DOG_PLACE;
-  if (phase !== "flying" || goal > camera) camera += (goal - camera) * Math.min(1, dt * 5);
 }
 
 function paint(fill, trace, width = 3) {
@@ -142,7 +126,14 @@ function paint(fill, trace, width = 3) {
   pen.strokeStyle = INK;
   pen.stroke();
 }
-const oval = (x, y, rx, ry, fill, width = 0) => paint(fill, () => pen.ellipse(x, y, rx, ry, 0, 0, FULL), width);
+const oval = (x, y, rx, ry, fill, width = 0, turn = 0) => paint(fill, () => pen.ellipse(x, y, rx, ry, turn, 0, FULL), width);
+
+function rope(points, color, width) {
+  const trace = () => { pen.beginPath(); pen.moveTo(points[0], points[1]); pen.quadraticCurveTo(...points.slice(2)); };
+  pen.lineCap = "round";
+  trace(); pen.lineWidth = width + 5; pen.strokeStyle = INK; pen.stroke();
+  trace(); pen.lineWidth = width; pen.strokeStyle = color; pen.stroke();
+}
 
 function drawScenery(width, top) {
   if (!sky.naturalWidth || !town.naturalWidth) return;
@@ -159,6 +150,8 @@ function drawScenery(width, top) {
   }
   pen.fillStyle = "#4bbde8";
   pen.fillRect(0, -top, width, top + 0.5);
+  pen.fillStyle = "#ffffff59";
+  pen.fillRect(0, -top, width, GROUND.wall + top);
 }
 
 function drawMeadow(width) {
@@ -177,39 +170,24 @@ function drawMeadow(width) {
   for (let index = Math.floor(camera / gap) - 1; index * gap - camera < width + 20; index += 1) {
     const kind = Math.abs(index);
     const x = index * gap - camera;
-    const y = [462, 590, 480, 608, 575][kind % 5];
+    const y = [462, 600, 480, 616, 590][kind % 5];
     [0, 1, 2, 3, 4].forEach((petal) => oval(x + Math.cos(petal * FULL / 5) * 4.5, y + Math.sin(petal * FULL / 5) * 4.5, 3.6, 3.6, FLOWERS[kind % 3]));
     oval(x, y, 3, 3, "#ff9a2e");
   }
 }
 
 function drawDistances(width) {
-  if (!flight || flight.isWeak) return;
+  if (!flight) return;
   pen.textAlign = "center";
   pen.font = '400 15px "Bagel Fat One", sans-serif';
-  for (let metres = 10; metres <= 60; metres += 10) {
-    const x = flight.startX + metres * Throw.METRE - camera;
-    if (x < -40 || x > width + 40) continue;
-    paint("#c98d4f", () => pen.rect(x - 3, 482, 6, 26), 2);
-    paint("#fff8e6", () => pen.roundRect(x - 25, 460, 50, 25, 6), 2.5);
+  const first = Math.max(1, Math.ceil((camera - flight.startX) / Flight.METRE / 10));
+  for (let ten = first; ; ten += 1) {
+    const x = flight.startX + ten * 10 * Flight.METRE - camera;
+    if (x > width + 40) return;
+    paint("#c98d4f", () => pen.rect(x - 3, 600, 6, 24), 2);
+    paint("#fff8e6", () => pen.roundRect(x - 27, 582, 54, 25, 6), 2.5);
     pen.fillStyle = INK;
-    pen.fillText(`${metres} m`, x, 478);
-  }
-}
-
-function drawWind(width) {
-  const strength = WINDS[windName];
-  if (!strength || calm.matches) return;
-  pen.strokeStyle = "#ffffffb0";
-  pen.lineWidth = 3;
-  pen.lineCap = "round";
-  for (let index = 0; index < strength / 5; index += 1) {
-    const x = width + 90 - ((clock * (90 + strength * 5) + index * 137) % (width + 180));
-    const y = 210 + (index * 67) % 210;
-    pen.beginPath();
-    pen.moveTo(x, y);
-    pen.bezierCurveTo(x + 22, y - 9, x + 40, y + 9, x + 64, y);
-    pen.stroke();
+    pen.fillText(`${ten * 10} m`, x, 600);
   }
 }
 
@@ -218,94 +196,176 @@ function drawDisc(x, y, tilt, size = 1) {
   pen.translate(x, y);
   pen.rotate(tilt);
   pen.scale(size, size);
-  oval(0, 0, 27, 9.5, "#2e8fe0", 3);
-  oval(0, -2.5, 16, 4.5, "#5fd0ee");
+  oval(0, 0, 25, 9, "#e5342b", 3);
+  oval(0, -2.5, 15, 4.2, "#ffc629");
   pen.restore();
 }
 
-function dogPose() {
-  const hop = calm.matches ? 0 : Math.abs(Math.sin(clock * 6));
-  if (phase === "ready" || phase === "charging") return { armL: 0.6 + hop * 0.5, armR: 0.6 + hop * 0.5, mouth: 0.5, look: { x: -1, y: -0.4 } };
-  if (phase === "flying") {
-    if (flight.dog.jumpedAt !== null) return { armL: 2.7, armR: 2.7, mouth: 1, look: { x: 0, y: -1 } };
-    return { walk: true, armL: 0.8, armR: 0.8, mouth: 0.5, look: { x: flight.isWeak ? -1 : 0.6, y: -1 } };
+function drawTree(x, height, shake) {
+  const top = GROUND.feet - height;
+  paint("#a86a3a", () => pen.rect(x - 8, top, 16, height - 4), 3);
+  const sway = shake * Math.sin(clock * 34) * 5;
+  const leaves = () => [[-22, 8, 25], [22, 8, 25], [0, -14, 28], [0, 14, 27]].forEach(([dx, dy, radius]) => { pen.moveTo(x + sway + dx + radius, top + dy); pen.arc(x + sway + dx, top + dy, radius, 0, FULL); });
+  pen.beginPath(); leaves(); pen.lineWidth = 7; pen.strokeStyle = INK; pen.stroke();
+  pen.beginPath(); leaves(); pen.fillStyle = "#2f9e4a"; pen.fill();
+  oval(x + sway - 12, top - 18, 9, 6, "#5cc45f");
+  [[-20, 12], [16, 0], [4, 24]].forEach(([dx, dy]) => oval(x + sway + dx, top + dy, 5, 5, "#e5342b", 2));
+}
+
+function drawKite(x, y) {
+  pen.save();
+  pen.translate(x, y);
+  pen.rotate(calm.matches ? 0.2 : 0.2 + Math.sin(clock * 2.2) * 0.1);
+  pen.beginPath(); pen.moveTo(0, 34); pen.bezierCurveTo(-18, 52, 16, 64, -4, 88); pen.lineWidth = 2.5; pen.strokeStyle = INK; pen.stroke();
+  [[-6, 53], [4, 70]].forEach(([dx, dy]) => paint("#ffc629", () => { pen.moveTo(dx, dy); pen.lineTo(dx - 9, dy - 6); pen.lineTo(dx - 9, dy + 6); pen.closePath(); pen.moveTo(dx, dy); pen.lineTo(dx + 9, dy - 6); pen.lineTo(dx + 9, dy + 6); pen.closePath(); }, 2));
+  const half = (side, fill) => paint(fill, () => { pen.moveTo(0, -34); pen.lineTo(side * 26, -4); pen.lineTo(0, 34); pen.closePath(); }, 3);
+  half(-1, "#8a5fd0"); half(1, "#ff8fc0");
+  [-9, 9].forEach((dx) => oval(dx, -5, 3, 4, INK));
+  pen.beginPath(); pen.arc(0, 4, 6, 0.2, Math.PI - 0.2); pen.lineWidth = 2.5; pen.stroke();
+  pen.restore();
+}
+
+function drawBreeze(x) {
+  const lift = calm.matches ? 0 : (clock * 130) % 70;
+  paint("#ffffff66", () => pen.rect(x - 44, 90, 88, GROUND.feet - 90), 0);
+  pen.lineCap = pen.lineJoin = "round";
+  for (let y = GROUND.feet - 20 - lift; y > 100; y -= 70) {
+    pen.beginPath(); pen.moveTo(x - 20, y); pen.lineTo(x, y - 20); pen.lineTo(x + 20, y);
+    pen.lineWidth = 11; pen.strokeStyle = INK; pen.stroke();
+    pen.lineWidth = 6; pen.strokeStyle = "#ffffff"; pen.stroke();
   }
-  const age = clock - decidedAt;
-  if (age > AFTER.throwBack) return { armL: 0.6, armR: 2.5, look: { x: -1, y: 0 } };
-  if (flight.result === "weak") return { walk: age < AFTER.fetch, armL: 0.6, armR: 0.6, look: { x: -1, y: 0.4 } };
-  if (isCatch(flight.result)) return { armL: 2.3, armR: 2.3, look: { x: 0, y: 0 } };
-  return { armL: 0.9, armR: 0.9, mouth: 0.35, look: { x: 0, y: -1 }, tilt: calm.matches ? 0 : Math.sin(age * 9) * 0.12 * Math.max(0, 1 - age) };
 }
 
-function dogTurn() {
-  if (phase !== "after" || flight.result !== "acrobatic" || calm.matches) return 0;
-  const left = Throw.DOG.air - (flight.time - flight.dog.jumpedAt);
-  return Math.min(1, (clock - decidedAt) / left) * FULL;
+function drawGull(x, y) {
+  const flap = calm.matches ? 0.3 : Math.sin(clock * 11);
+  const wing = (side) => rope([x, y - 2, x + side * 20, y - 24 - flap * 14, x + side * 42, y - 8 + flap * 14], "#ffffff", 9);
+  wing(-1);
+  oval(x, y, 24, 14, "#ffffff", 3);
+  wing(1);
+  oval(x + 22, y - 9, 11, 10, "#ffffff", 3);
+  paint("#ff9a2e", () => { pen.moveTo(x + 31, y - 12); pen.lineTo(x + 45, y - 7); pen.lineTo(x + 31, y - 4); pen.closePath(); }, 2.5);
+  oval(x + 25, y - 11, 2.2, 2.8, INK);
 }
 
-/** Where the disc is while the dog has it: in the mouth or on the head. */
-function discOnDog(age) {
-  const scale = Throw.DOG.height / PET_UNITS;
-  if (flight.result === "weak") return age < AFTER.fetch ? null : { up: 140 * scale, tilt: 0 };
-  return isCatch(flight.result) ? { up: 140 * scale, tilt: 0 } : { up: 268 * scale, tilt: -0.12 };
+function drawBench(x) {
+  const y = GROUND.feet - 4;
+  [-24, 24].forEach((dx) => paint(INK, () => pen.rect(x + dx - 3, y - 22, 6, 24), 0));
+  paint("#ff9a4d", () => pen.roundRect(x - 34, y - 28, 68, 9, 4), 3);
+}
+
+function drawThings(width) {
+  if (!flight) return;
+  const near = (x) => x - camera > -80 && x - camera < width + 80;
+  flight.things.filter((thing) => thing.kind === "breeze" && near(thing.x)).forEach((thing) => drawBreeze(thing.x - camera));
+  flight.benches.filter(near).forEach((x) => drawBench(x - camera));
+  flight.things.forEach((thing) => {
+    if (!near(thing.x) || thing.kind === "breeze") return;
+    const x = thing.x - camera;
+    const y = GROUND.feet - Flight.heightOf(thing, flight.time);
+    if (thing.kind === "tree") drawTree(x, thing.height, thing.isTaken && !calm.matches ? Math.max(0, 1 - (flight.time - thing.takenAt) * 1.6) : 0);
+    if (thing.kind === "kite") drawKite(x, y);
+    if (thing.isTaken) return;
+    if (thing.kind === "star") Art.star(pen, x, y, 12, "#ffc629", 3);
+    if (thing.kind === "gull") drawGull(x, y);
+  });
+}
+
+/** Draws the dog from the side, running to the right, with the origin on the ground under its belly. */
+function drawRunningDog(x, lift, travelled) {
+  const beat = travelled / STRIDE * FULL;
+  const isLeaping = lift > 8;
+  const bounce = isLeaping || calm.matches ? 0 : Math.abs(Math.sin(beat)) * 9;
+  const sway = calm.matches ? 0 : Math.sin(beat) * 0.07;
+  const paws = isLeaping ? { armL: 2.3, armR: 2.3 } : { armL: 0.9 + Math.sin(beat) * 0.5, armR: 0.9 - Math.sin(beat) * 0.5 };
+  drawPetDog(x, lift + bounce, { ...paws, t: beat / 13, walk: !isLeaping, mouth: 0.5, look: { x: 0.8, y: -0.8 } }, 0.1 + sway);
+}
+
+function drawPetDog(x, y, pose, turn = 0, disc = null) {
+  const scale = PET.height / PET.units;
+  oval(x, GROUND.feet + 1, 24 - y * 0.1, 6, "#23264d44");
+  pen.save();
+  pen.translate(x, GROUND.feet - y - PET.height / 2);
+  pen.rotate(turn);
+  pen.translate(0, PET.height / 2);
+  pen.save();
+  pen.scale(scale, scale);
+  Art.pet(pen, "cane", Art.KINDS.cane.pal[0], { t: clock, happy: 1, squash: 0, ...pose });
+  pen.restore();
+  if (disc) drawDisc(0, -140 * scale, 0, 0.85);
+  pen.restore();
 }
 
 function drawDog() {
-  const { x, y } = flight ? flight.dog : { x: dogX, y: 0 };
-  const screenX = x - camera;
-  const age = clock - decidedAt;
-  const isWaiting = phase === "ready" || phase === "charging";
-  const hop = isWaiting && !calm.matches ? Math.abs(Math.sin(clock * 6)) * 6 : 0;
-  const isSquashed = phase === "after" && !isCatch(flight.result) && flight.result !== "weak" && age < 0.18;
-  const scale = Throw.DOG.height / PET_UNITS;
-  oval(screenX, GROUND.feet + 1, 24 - y * 0.1, 6, "#23264d44");
-  pen.save();
-  pen.translate(screenX, GROUND.feet - y - hop - Throw.DOG.height / 2);
-  pen.rotate(dogTurn());
-  pen.translate(0, Throw.DOG.height / 2);
-  pen.save();
-  pen.scale(scale, scale);
-  Art.pet(pen, "cane", Art.KINDS.cane.pal[0], { t: clock, happy: 1, squash: isSquashed ? 0.12 : 0, ...dogPose() });
-  pen.restore();
-  const held = phase === "after" && age < AFTER.throwBack ? discOnDog(age) : null;
-  if (held) drawDisc(0, -held.up, held.tilt, 0.85);
-  pen.restore();
+  if (phase === "ready" || phase === "charging") {
+    const hop = calm.matches ? 0 : Math.abs(Math.sin(clock * 6));
+    drawPetDog(DOG_PLACE, hop * 6, { armL: 0.6 + hop * 0.5, armR: 0.6 + hop * 0.5, mouth: 0.5, look: { x: -1, y: -0.4 } });
+    return;
+  }
+  if (phase === "flying") {
+    drawRunningDog(flight.dog.x - camera, flight.dog.y, flight.dog.x);
+    return;
+  }
+  const part = Math.min(1, (clock - caughtAt) / 0.7);
+  const jump = calm.matches ? 0 : 4 * 78 * part * (1 - part) + flight.dog.y * (1 - part);
+  drawPetDog(flight.dog.x - camera, jump, { armL: 2.3, armR: 2.3, look: { x: 0, y: 0 } }, calm.matches ? 0 : part * FULL, true);
 }
 
 function drawFreeDisc() {
-  if (phase === "ready" || phase === "charging") {
+  if (phase === "after") return;
+  if (phase !== "flying") {
     drawDisc(hand.x, GROUND.feet - hand.height, -0.12);
     return;
   }
-  const shadow = (height) => oval(flight.x - camera, GROUND.feet + 3, Math.max(9, 24 - height * 0.06), 4.5, "#23264d44");
-  if (phase === "flying") {
-    shadow(flight.height);
-    drawDisc(flight.x - camera, GROUND.feet - flight.height, flight.tilt);
-    return;
+  const x = flight.x - camera;
+  const y = GROUND.feet - flight.height;
+  const isDazed = flight.time < flight.dazedUntil && !calm.matches;
+  if (flight.time < flight.rideUntil) drawGull(x, y - 20);
+  if (isHeld && flight.spin > 0 && !calm.matches) {
+    pen.lineCap = "round";
+    pen.lineWidth = 3.5;
+    pen.strokeStyle = "#ffffff";
+    [-16, 0, 16].forEach((dx, index) => { const drop = 14 + ((clock * 60 + index * 7) % 14); pen.beginPath(); pen.moveTo(x + dx, y + drop); pen.lineTo(x + dx, y + drop + 8); pen.stroke(); });
   }
-  const age = clock - decidedAt;
-  if (flight.result === "weak" && age < AFTER.fetch) {
-    drawDisc(flight.x - camera, GROUND.feet - 4, 0);
-    return;
-  }
-  if (age < AFTER.throwBack) return;
-  const part = Math.min(1, (age - AFTER.throwBack) / (AFTER.end - AFTER.throwBack));
-  const from = { x: flight.dog.x - camera, height: 60 };
-  const height = from.height + (hand.height - from.height) * part + Math.sin(part * Math.PI) * 60;
-  drawDisc(from.x + (hand.x - from.x) * part, GROUND.feet - height, -0.3 * Math.sin(part * Math.PI));
+  drawDisc(x, y, flight.tilt + (isDazed ? Math.sin(clock * 30) * 0.35 : 0));
 }
 
-function drawStars() {
-  if (phase !== "after" || flight.result !== "acrobatic") return;
-  const age = clock - decidedAt;
-  if (age > 0.9) return;
-  const reach = calm.matches ? 60 : 30 + age * 70;
-  pen.globalAlpha = Math.min(1, (0.9 - age) * 3);
-  for (let index = 0; index < 7; index += 1) {
-    const angle = index * FULL / 7 - 0.4;
-    Art.star(pen, flight.dog.x - camera + Math.cos(angle) * reach, GROUND.feet - 150 + Math.sin(angle) * reach, 10, "#ffc629", 3);
-  }
-  pen.globalAlpha = 1;
+function drawMeters(width, top) {
+  if (phase !== "flying") return;
+  const x = 118;
+  const y = 12 - top;
+  const long = Math.min(width - x - 12, 260);
+  paint("#ffffff", () => pen.roundRect(x, y, long, 46, 14), 3);
+  pen.fillStyle = INK;
+  pen.textAlign = "left";
+  pen.font = "600 13px Lexend, sans-serif";
+  pen.fillText(flight.spin > 0.2 ? "Spinta" : "Quasi finita!", x + 12, y + 18);
+  paint("#d9dbea", () => pen.roundRect(x + 12, y + 25, long - 112, 12, 6), 2);
+  if (flight.spin > 0.02) paint(flight.spin > 0.2 ? "#2f9e4a" : "#e5342b", () => pen.roundRect(x + 12, y + 25, Math.max(8, (long - 112) * flight.spin), 12, 6), 2);
+  pen.fillStyle = INK;
+  pen.textAlign = "right";
+  pen.font = '400 24px "Bagel Fat One", sans-serif';
+  pen.fillText(`${Flight.metres(flight)} m`, x + long - 12, y + 32);
+}
+
+function drawResult(width, top) {
+  if (phase !== "after") return;
+  const middle = width / 2;
+  const y = 150 - top / 2;
+  paint("#ffffff", () => pen.roundRect(middle - 130, y, 260, 122, 24), 4);
+  pen.textAlign = "center";
+  pen.fillStyle = INK;
+  pen.font = '400 46px "Bagel Fat One", sans-serif';
+  pen.fillText(`${Flight.metres(flight)} metri`, middle, y + 54);
+  Art.star(pen, middle - 30, y + 84, 13, "#ffc629", 3);
+  pen.fillStyle = INK;
+  pen.font = "600 20px Lexend, sans-serif";
+  pen.textAlign = "left";
+  pen.fillText(`${flight.stars}`, middle - 6, y + 91);
+  if (!isRecord || throws < 2) return;
+  paint("#ffc629", () => pen.roundRect(middle - 88, y - 22, 176, 34, 17), 3);
+  pen.textAlign = "center";
+  pen.fillStyle = INK;
+  pen.fillText("Nuovo record!", middle, y + 2);
 }
 
 function drawForceRing() {
@@ -323,18 +383,30 @@ function drawForceRing() {
   arc(FULL * force(), "#e5342b", 12);
 }
 
+function drawCover(width, height, top) {
+  if (phase !== "after" || calm.matches) return;
+  const age = clock - caughtAt;
+  if (age < AFTER.cover) return;
+  const part = Math.min(1, (age - AFTER.cover) / (AFTER.swap - AFTER.cover));
+  pen.fillStyle = "#5a3fae";
+  pen.fillRect(width * (1 - part), -top, width, height);
+}
+
 function draw() {
   const width = view.width / view.scale;
   const height = view.height / view.scale;
+  const top = Math.max(0, height - 634);
   pen.setTransform(view.scale, 0, 0, view.scale, 0, (height - 634) * view.scale);
-  drawScenery(width, Math.max(0, height - 634));
+  drawScenery(width, top);
   drawMeadow(width);
-  drawWind(width);
-  drawDistances(width);
+  drawThings(width);
   drawDog();
+  drawDistances(width);
   drawFreeDisc();
-  drawStars();
   drawForceRing();
+  drawMeters(width, height - 634);
+  drawResult(width, top);
+  drawCover(width, height, top);
 }
 
 function fitCanvas() {
@@ -344,19 +416,6 @@ function fitCanvas() {
   view = { width: meadow.width, height: meadow.height, scale: Math.min(meadow.width / 390, meadow.height / 610) };
   draw();
 }
-
-const windButtons = document.querySelectorAll("#wind button");
-function showWind() {
-  windButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.value === windName)));
-}
-
-windButtons.forEach((button) => button.addEventListener("click", () => {
-  windName = button.dataset.value;
-  prepare();
-  say(HINT);
-  showWind();
-  meadow.focus({ preventScroll: true });
-}));
 
 meadow.addEventListener("pointerdown", (event) => {
   if (!event.isPrimary || event.button !== 0) return;
@@ -371,11 +430,11 @@ meadow.addEventListener("pointerup", (event) => { if (event.isPrimary) release()
 meadow.addEventListener("pointercancel", cancelPress);
 meadow.addEventListener("contextmenu", (event) => event.preventDefault());
 window.addEventListener("keydown", (event) => {
-  if (event.code !== "Space" || event.target.closest("button")) return;
+  if (event.code !== "Space") return;
   event.preventDefault();
   if (!event.repeat) press();
 });
-window.addEventListener("keyup", (event) => { if (event.code === "Space" && !event.target.closest("button")) release(); });
+window.addEventListener("keyup", (event) => { if (event.code === "Space") release(); });
 window.addEventListener("blur", cancelPress);
 new ResizeObserver(fitCanvas).observe(meadow);
 
@@ -389,7 +448,5 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 fitCanvas();
-showWind();
-showScore();
-say(HINT);
+prepare();
 requestAnimationFrame(frame);

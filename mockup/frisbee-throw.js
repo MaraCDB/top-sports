@@ -1,73 +1,137 @@
-const Throw = (() => {
-  const RISE = 0.35;
-  const WEAK = 0.2;
-  const METRE = 26;
-  const DOG = { height: 82, jump: 95, air: 0.56, rest: 0.5, lowest: 34, acrobatic: 86 };
+const Flight = (() => {
+  const METRE = 100;
+  const LAUNCH = 0.8;
+  const HEIGHT = { top: 425, catch: 88, tease: 165 };
+  const SPIN = { star: 0.034, bump: 0.16, breeze: 0.18 };
+  const RIDE_SECONDS = 2.4;
+  const RADIUS = { disc: 17, star: 24, tree: 40, kite: 25, gull: 30 };
+  const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
-  /** Starts a throw. Force goes from 0 to 1, wind is the sway of the disc in pixels. */
-  function launch({ force, x, height, dogX, wind, phase }) {
-    const isWeak = force < WEAK;
+  /** Starts a flight. Force goes from 0 to 1; random returns numbers from 0 to 1. */
+  function launch({ force, x, height, dogX, random }) {
     return {
-      isWeak, wind, phase, startX: x, startHeight: height,
-      speed: isWeak ? 130 : 260 + 200 * force,
-      seconds: isWeak ? 0.9 : 1.9 + 1.1 * force,
-      top: isWeak ? height + 12 : 190 + 70 * force,
-      time: 0, x, height, tilt: 0,
-      dog: { x: dogX, y: 0, jumpedAt: null, landedAt: -1 },
-      result: null
+      random, startX: x, x, height, rise: 0, tilt: 0, time: 0,
+      cruise: 245 + 45 * force, spin: 0.55 + 0.45 * force, speed: 0,
+      launchTop: Math.max(height + 60, 235 + 60 * force), launchFrom: height,
+      stars: 0, dazedUntil: 0, rideUntil: 0, isInBreeze: false,
+      things: [], nextX: x + 620, lastKind: "", benchX: x + 900, benches: [],
+      dog: { x: dogX, y: 0 }, result: null
     };
   }
 
-  function heightAt(flight, time) {
-    const part = time / flight.seconds;
-    if (part < RISE) return flight.startHeight + (flight.top - flight.startHeight) * Math.sin((part / RISE) * Math.PI / 2);
-    const fall = Math.min(1, (part - RISE) / (1 - RISE));
-    const sway = flight.wind * Math.sin(flight.phase + time * 6.5) * Math.sin(fall * Math.PI);
-    return Math.max(0, flight.top * (1 - fall ** 1.6) + sway);
+  const starArc = (x, height, bend) => [0, 1, 2, 3].map((index) => ({ kind: "star", x: x + index * 46, height: height + bend * Math.sin(index * Math.PI / 3) }));
+
+  const PATTERNS = {
+    tree: (x, random) => { const height = 125 + random() * 75; return [{ kind: "tree", x, height }, ...starArc(x - 69, height + 85, 32)]; },
+    kite: (x, random) => { const height = 285 + random() * 110; return [{ kind: "kite", x, height, phase: random() * 6 }, ...starArc(x - 69, height - 95, -24)]; },
+    gate: (x, random) => { const height = 120 + random() * 50; return [{ kind: "tree", x, height }, { kind: "kite", x: x + 20, height: height + 205, phase: random() * 6 }, { kind: "star", x: x + 10, height: height + 100 }]; },
+    breeze: (x, random) => [{ kind: "breeze", x }, ...starArc(x + 60, 350 + random() * 30, 20)],
+    stars: (x, random) => starArc(x, 210 + random() * 150, random() < 0.5 ? 45 : -45),
+    gull: (x, random) => [{ kind: "gull", x, height: 240 + random() * 120 }]
+  };
+  const DECK = ["tree", "kite", "tree", "kite", "stars", "breeze", "gate", "gate", "gull"];
+
+  function plant(flight) {
+    while (flight.nextX < flight.x + 900) {
+      const usable = DECK.filter((kind) => kind !== flight.lastKind && (flight.time > 7 || (kind !== "gate" && kind !== "gull")));
+      const kind = usable[Math.floor(flight.random() * usable.length)];
+      flight.things.push(...PATTERNS[kind](flight.nextX, flight.random));
+      flight.lastKind = kind;
+      flight.nextX += flight.speed * 1.25 + 60 + flight.random() * 90;
+    }
+    while (flight.benchX < flight.x + 900) {
+      flight.benches.push(flight.benchX);
+      flight.benchX += 650 + flight.random() * 700;
+    }
+    flight.things = flight.things.filter((thing) => thing.x > flight.x - 500);
+    flight.benches = flight.benches.filter((x) => x > flight.x - 500);
   }
 
-  /** Makes the dog jump, unless it is already in the air or has just landed. */
-  function jump(flight) {
-    const { dog } = flight;
-    if (flight.result || dog.jumpedAt !== null || flight.time - dog.landedAt < DOG.rest) return false;
-    dog.jumpedAt = flight.time;
-    return true;
+  /** Height of something in the air, with the slow sway of a kite. */
+  const heightOf = (thing, time) => thing.height + (thing.kind === "kite" ? Math.sin(time * 1.6 + thing.phase) * 16 : 0);
+
+  function touch(flight) {
+    const events = [];
+    flight.isInBreeze = false;
+    flight.things.forEach((thing) => {
+      if (thing.isTaken) return;
+      if (thing.kind === "breeze") {
+        flight.isInBreeze ||= Math.abs(thing.x - flight.x) < 48;
+        return;
+      }
+      const reach = RADIUS.disc + RADIUS[thing.kind];
+      if (Math.hypot(thing.x - flight.x, heightOf(thing, flight.time) - flight.height) > reach) return;
+      if (thing.kind === "star") {
+        flight.stars += 1;
+        flight.spin = Math.min(1, flight.spin + SPIN.star);
+      } else if (thing.kind === "gull") {
+        flight.rideUntil = flight.time + RIDE_SECONDS;
+      } else {
+        if (flight.time < flight.dazedUntil || flight.time < flight.rideUntil) return;
+        flight.spin = Math.max(0, flight.spin - SPIN.bump);
+        flight.dazedUntil = flight.time + 1;
+        flight.rise = thing.kind === "tree" ? 190 : -120;
+      }
+      thing.isTaken = true;
+      thing.takenAt = flight.time;
+      events.push(thing.kind);
+    });
+    return events;
+  }
+
+  function moveDisc(flight, isHeld, dt) {
+    const isRiding = flight.time < flight.rideUntil;
+    const pace = flight.cruise + Math.min(120, flight.time * 2.4);
+    const goal = pace * (isRiding ? 1.5 : flight.time < flight.dazedUntil ? 0.7 : 1);
+    flight.speed += (goal - flight.speed) * Math.min(1, dt * (flight.time < 0.3 ? 12 : 4));
+    flight.x += flight.speed * dt;
+    if (flight.time < LAUNCH) {
+      const part = flight.time / LAUNCH;
+      flight.height = flight.launchFrom + (flight.launchTop - flight.launchFrom) * Math.sin(part * Math.PI / 2);
+      flight.tilt = -0.35 * (1 - part);
+      return;
+    }
+    if (isRiding) {
+      flight.height += (330 + Math.sin(flight.time * 7) * 14 - flight.height) * Math.min(1, dt * 4);
+      flight.rise = 0;
+      flight.tilt = 0;
+      return;
+    }
+    flight.spin = Math.max(0, flight.spin - (0.042 + Math.min(0.09, flight.time * 0.0017) + (flight.height > HEIGHT.top - 25 ? 0.07 : 0)) * dt);
+    if (flight.isInBreeze) flight.spin = Math.min(1, flight.spin + SPIN.breeze * dt);
+    const push = flight.isInBreeze ? 1300 : isHeld && flight.spin > 0 ? 900 : -620;
+    flight.rise = clamp(flight.rise + push * dt, -185, flight.isInBreeze ? 270 : 205);
+    flight.height += flight.rise * dt;
+    if (flight.height > HEIGHT.top) {
+      flight.height = HEIGHT.top;
+      flight.rise = Math.min(0, flight.rise);
+    }
+    flight.tilt = -flight.rise / 520;
   }
 
   function moveDog(flight, dt) {
     const { dog } = flight;
-    if (!flight.isWeak) dog.x += Math.min(700, Math.max(0, flight.speed + (flight.x - dog.x) * 6)) * dt;
-    if (dog.jumpedAt === null) return;
-    const part = (flight.time - dog.jumpedAt) / DOG.air;
-    dog.y = Math.max(0, 4 * DOG.jump * part * (1 - part));
-    if (part < 1) return;
-    dog.jumpedAt = null;
-    dog.landedAt = flight.time;
+    dog.x += clamp(flight.speed + (flight.x + 6 - dog.x) * 2.2, 60, 560) * dt;
+    const reach = flight.time > LAUNCH ? clamp((HEIGHT.tease - flight.height) * 0.5, 0, 42) : 0;
+    const bench = flight.benches.reduce((top, x) => {
+      const part = (dog.x - x + 85) / 170;
+      return part > 0 && part < 1 ? Math.max(top, 4 * 46 * part * (1 - part)) : top;
+    }, 0);
+    dog.y += (Math.max(reach, bench) - dog.y) * Math.min(1, dt * 16);
   }
 
-  function outcome(flight) {
-    const { dog } = flight;
-    if (flight.isWeak) return flight.height <= 0 ? "weak" : null;
-    if (flight.time < flight.seconds * RISE || flight.height > DOG.height + dog.y) return null;
-    if (dog.y >= DOG.acrobatic) return "acrobatic";
-    if (dog.y >= DOG.lowest) return "caught";
-    const isRising = dog.jumpedAt !== null && flight.time - dog.jumpedAt < DOG.air / 2;
-    return dog.landedAt >= 0 || (dog.jumpedAt !== null && !isRising) ? "early" : "late";
-  }
-
-  /** Moves the disc and the dog. Returns the outcome in the step that decides it, otherwise null. */
-  function step(flight, dt) {
+  /** Moves everything by dt seconds. Returns the kinds of things touched in this step. */
+  function step(flight, isHeld, dt) {
     flight.time += dt;
-    flight.x += flight.speed * dt;
-    const before = flight.height;
-    flight.height = heightAt(flight, flight.time);
-    flight.tilt = Math.max(-0.5, Math.min(0.5, (before - flight.height) / dt / 500));
+    plant(flight);
+    moveDisc(flight, isHeld, dt);
+    const events = touch(flight);
     moveDog(flight, dt);
-    flight.result = outcome(flight);
-    return flight.result;
+    if (flight.time > LAUNCH && flight.height <= HEIGHT.catch) flight.result = flight.spin > 0 ? "low" : "spent";
+    return events;
   }
 
   const metres = (flight) => Math.round((flight.x - flight.startX) / METRE);
 
-  return { DOG, METRE, jump, launch, metres, step };
+  return { HEIGHT, LAUNCH, METRE, heightOf, launch, metres, step };
 })();
