@@ -9,8 +9,8 @@ const Match = (() => {
   ];
   const DIFFICULTIES = [
     { id: "easy", name: "Facile", steps: [0, 0, 1, 1, 2] },
-    { id: "medium", name: "Medio", steps: [0, 1, 2, 3, 4] },
-    { id: "hard", name: "Difficile", steps: [2, 3, 4, 4, 5] }
+    { id: "medium", name: "Medio", steps: [2, 2, 3, 3, 4] },
+    { id: "hard", name: "Difficile", steps: [3, 4, 4, 5, 5] }
   ];
   const GOAL = 5;
   const BALLS = 10;
