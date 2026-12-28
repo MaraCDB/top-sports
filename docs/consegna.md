@@ -23,7 +23,7 @@ Un gioco del Lab di Mara, da solo e non dentro un altro gioco: un campetto di qu
 | Pagine dell'album (24 figurine) e giocatore di basket | approvati |
 | Quattro premi da mangiare | approvati |
 | Buccia di banana nella corsa | approvata |
-| Nome definitivo | aperto, vedi sezione 10 |
+| Nome definitivo | "Top-Sports" |
 | Documento di design, piano, gioco definitivo | da fare |
 
 Il gioco non si inventa da capo: disegni, regole, livelli, tiro e pagine approvati si riprendono. Il codice del mockup però è nato come prova usa e getta, senza test: va riordinato e provato.
@@ -83,13 +83,13 @@ Si tiene premuto e si rilascia per lanciare. In volo si tiene premuto per salire
 
 Tre cose insieme: album di figurine, oggetti speciali e record. Le figurine si vincono con traguardi sui **totali di tutte le partite**, compresi gli errori buffi.
 
-I numeri sono una proposta di Claude che Mara ha visto nelle pagine approvate, senza commentarli.
+Numeri approvati da Mara il 28 dicembre 2026.
 
 | Basket | Calcio | Corsa | Frisbee |
 |---|---|---|---|
 | 10 canestri | 10 gol | 100 ostacoli saltati | 1 km in tutto |
-| 100 canestri | 100 gol | 25 ostacoli abbattuti | 10 km in tutto |
-| 25 tiri sbagliati | 25 tiri fuori | tutti e 5 gli animali incontrati | 50 stelle |
+| 100 canestri | 100 gol | 25 ostacoli abbattuti | 5 km in tutto |
+| 25 tiri sbagliati | 25 tiri fuori | tutti e 5 gli animali incontrati | 150 stelle |
 | 10 palle riportate | 25 tiri parati | 10 scontri con gli animali | 10 alberi |
 | aiuto da tutti e 6 gli animali | 5 gol di fila | 10 pozzanghere | 10 aquiloni |
 | 10 canestri in una partita | 10 gol in una partita | 10 bucce di banana ("Premio scivolone") | 50 dischi presi dal cane |
@@ -162,13 +162,11 @@ Vincoli, parole di Mara:
 - "Porte da non usare né fermare: 4173, 4178, 5196, 5197, 5199. Scegline un'altra e controlla prima che sia libera." Il mockup usa la 5210.
 - "Creare il repository remoto e pubblicare: chiedimelo prima. Mai Claude come co-autore nei commit." Il repository c'è già, privato. Renderlo pubblico, pubblicare e aggiornare il server restano da chiedere.
 
-## 10. Domande aperte per Mara
+## 10. Risposte di Mara alle ultime domande (28 dicembre 2026)
 
-Una alla volta, con una proposta:
-
-1. Nome sullo scaffale e nel titolo: proposta "Lab: Top Sports", dal suo logo. Lei lo chiama "Top-sports".
-2. I numeri delle figurine nella sezione 5 vanno bene?
-3. Suoni: quali e quanto presenti.
+1. Nome: "Top-Sports" sullo scaffale, nel titolo e sotto l'icona. Il logo resta com'è. "Lab: ..." è solo il nome del suo spazio di lavoro.
+2. Numeri delle figurine: approvati quelli della sezione 5, con due cambi nel frisbee già riportati lì. "Acchiappastelle" passa da 50 a 150 stelle, "Giro del mondo" da 10 a 5 km. `mockup/album.js` mostra ancora i numeri vecchi: qui vale questo documento.
+3. Suoni: effetti brevi e buffi creati dal codice, senza musica, con un altoparlante per spegnerli. Si ascoltano in `mockup/sounds.html`. Manca ancora il suo parere sui singoli suoni.
 
 ## 11. Mappa del mockup
 
@@ -185,6 +183,7 @@ Avvio: `node mockup/serve.mjs`. Ogni file nuovo va aggiunto all'elenco `FILES` i
 | `frisbee-rules.js`, `frisbee-throw.js`, `frisbee-game.js` | frisbee |
 | `album.*`, `stickers.js` | album e figurine |
 | `treats.*`, `treats-page.js` | premi |
+| `sounds.*`, `sounds-page.js` | suoni e pagina per ascoltarli |
 | `player.js`, `sports.js` | giocatore di basket, icone degli sport |
 | `art/pet.js` | animali di Top-Pet, chiusi in una funzione per non scontrarsi con gli altri nomi |
 
