@@ -171,5 +171,37 @@ const Treats = (() => {
     SCOOPS.forEach(([fill, shine], index) => scoop(pen, (8 + index * 30) * fallen, -13 - height * [0.24, 0.44, 0.64][index] * (1 - fallen), 15, 12, fill, shine));
   }
 
-  return { isOn, watermelon, meatball, doughnut, ICES, spill };
+  const MELTED = ["#ff8fb8", "#fff0c9", "#8fe0c0", "#ffc629"];
+
+  /** Draws a puddle of melted ice cream centred on the origin, as wide as the obstacle. */
+  function melted(pen, width) {
+    const reach = width / 2;
+    const edge = () => {
+      pen.moveTo(-reach, 1);
+      pen.bezierCurveTo(-reach, -10, -reach * 0.62, -8, -reach * 0.46, -11);
+      pen.bezierCurveTo(-reach * 0.2, -16, reach * 0.1, -9, reach * 0.34, -12);
+      pen.bezierCurveTo(reach * 0.62, -15, reach, -9, reach, 1);
+      pen.bezierCurveTo(reach, 11, reach * 0.66, 8, reach * 0.42, 12);
+      pen.bezierCurveTo(reach * 0.14, 16, -reach * 0.12, 9, -reach * 0.4, 12);
+      pen.bezierCurveTo(-reach * 0.72, 15, -reach, 10, -reach, 1);
+      pen.closePath();
+    };
+    shape(pen, MELTED[0], edge);
+    pen.save();
+    pen.clip();
+    oval(pen, -reach * 0.62, 6, reach * 0.36, 9, MELTED[2]);
+    oval(pen, reach * 0.04, -7, reach * 0.36, 8, MELTED[1]);
+    oval(pen, reach * 0.66, 5, reach * 0.36, 10, MELTED[3]);
+    [[-0.66, -5, 0.4, "#45b7f0"], [-0.3, 5, -0.5, "#ffffff"], [0.02, -5, 0.2, "#ff5a4e"], [0.2, 6, 0.6, "#45b7f0"], [0.52, -6, -0.4, "#ffffff"], [0.72, 4, 0.5, "#ff5a4e"]].forEach(([x, y, turn, fill]) => {
+      pen.save();
+      pen.translate(reach * x, y);
+      pen.rotate(turn);
+      box(pen, -4, -1.5, 8, 3, 1.5, fill, 0);
+      pen.restore();
+    });
+    pen.restore();
+    shape(pen, "transparent", edge, 3);
+  }
+
+  return { isOn, watermelon, meatball, doughnut, ICES, MELTED, melted, spill };
 })();

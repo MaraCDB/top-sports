@@ -17,8 +17,8 @@ const HINT = "Tocca per partire, poi tocca per saltare. Tieni premuto: salto piÃ
 const HITS = {
   cone: "Ops, il cono! Continua a correre",
   hurdle: "Ops, l'ostacolo! Continua a correre",
-  tyres: "Patatrac! Per le gomme tieni premuto",
-  puddle: "Splash! Per le pozzanghere tieni premuto"
+  tyres: Treats.isOn ? "Patatrac! Per la coppa tieni premuto" : "Patatrac! Per le gomme tieni premuto",
+  puddle: Treats.isOn ? "Splash! Per il gelato sciolto tieni premuto" : "Splash! Per le pozzanghere tieni premuto"
 };
 const messageFor = (hit) => (hit.kind === "surprise" ? Surprises.MESSAGES[hit.who] : HITS[hit.kind]);
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -138,6 +138,13 @@ function drawObstacle(obstacle, screenX) {
   const fallen = obstacle.hitAt === null ? 0 : Math.min(1, (race.time - obstacle.hitAt) / 0.3);
   if (obstacle.kind === "puddle") {
     const middle = screenX + obstacle.width / 2;
+    if (Treats.isOn) {
+      pen.save();
+      pen.translate(middle, GROUND.feet);
+      Treats.melted(pen, obstacle.width);
+      pen.restore();
+      return;
+    }
     oval(middle, GROUND.feet, obstacle.width / 2, 13, "#3f9fe0");
     oval(middle - obstacle.width * 0.12, GROUND.feet - 3, obstacle.width * 0.27, 4, "#a9dcff", 0);
     return;
@@ -168,7 +175,7 @@ function drawSplash() {
   const age = race.time - splash.hitAt;
   [-70, -42, -15, 18, 45, 74].forEach((side, index) => {
     const rise = (150 + (index % 3) * 45) * age - 420 * age * age;
-    oval(RUNNER.x + side * age * 1.8, GROUND.feet - 8 - Math.max(0, rise), 5, 6, "#5fb8f2", 2);
+    oval(RUNNER.x + side * age * 1.8, GROUND.feet - 8 - Math.max(0, rise), 5, 6, Treats.isOn ? Treats.MELTED[index % Treats.MELTED.length] : "#5fb8f2", 2);
   });
 }
 

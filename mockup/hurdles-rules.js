@@ -45,6 +45,10 @@ const Sport = {
   raceHint: ({ rival }) => `Contro ${RIVALS[rival.who]}! Salta all'ultimo momento: prendi lo scatto`
 };
 
+if (typeof Treats !== "undefined" && Treats.isOn) {
+  Object.assign(Sport.stages[0], { kinds: EVERY_KIND, opening: ["cone", "puddle", "hurdle", "tyres"], hint: "Tocca per partire! Per coppa e gelato sciolto tieni premuto" });
+}
+
 const Match = (() => {
   const { stages: STAGES, difficulties: DIFFICULTIES } = Sport;
   const MODES = Sport.modes.map(({ mode }) => mode);

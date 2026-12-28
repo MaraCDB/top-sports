@@ -7,9 +7,13 @@ const CARDS = [
     name: "Ostacoli gelato",
     page: "hurdles.html",
     draw: (pen) => {
-      pen.translate(0, 190);
-      pen.scale(2.3, 2.3);
-      [["cone", 24, 26, 30], ["hurdle", 58, 18, 44], ["tyres", 99, 40, 74]].forEach(([kind, x, width, height]) => {
+      pen.translate(0, 158);
+      pen.scale(2, 2);
+      pen.save();
+      pen.translate(75, 13);
+      Treats.melted(pen, 128);
+      pen.restore();
+      [["cone", 32, 26, 30], ["hurdle", 68, 18, 44], ["tyres", 110, 40, 74]].forEach(([kind, x, width, height]) => {
         pen.save();
         pen.translate(x, 0);
         Treats.ICES[kind](pen, width, height);
