@@ -6,6 +6,7 @@ const bar = document.getElementById("bar");
 const lab = document.getElementById("lab");
 const home = document.getElementById("home");
 const sports = document.getElementById("sports");
+const pitch = document.getElementById("pitch");
 const fullScreen = document.getElementById("fullscreen");
 const installed = matchMedia("(display-mode: fullscreen), (display-mode: standalone)");
 const INK = "#23264d";
@@ -20,16 +21,19 @@ const BESIDE_BUTTONS = 300;
 const PLAY_ROOM = 84;
 const CLOUD_OVERLAP = 14;
 const SMALLEST_LOGO = 0.8;
-const LOW_SPORTS = 270;
+const LOW_SPORTS = 320;
+const ROW_WIDTH = 480;
+const TITLE_RISE = 28;
 const SKY = { width: 757, height: 824, sun: 40, sunCloud: 190, split: 212, smallCloud: 331, hiddenLeft: 120, scale: 630 / 757 };
+const PITCH = { width: 757, height: 1300, grass: 826, room: 222 };
 const SPORTS = [
-  { name: "Basket", page: "basket.html", icon: '<circle r="20" fill="#f58a2c"/><path d="M-20 0H20M0-20V20M-14-14Q-3 0-14 14M14-14Q3 0 14 14" fill="none"/>' },
-  { name: "Calcio", page: "football.html", icon: '<circle r="20" fill="#fff"/><path d="M0-8 8-2 5 7H-5L-8-2Z" fill="#23264d"/><path d="M0-8V-19M8-2 18-6M5 7 11 16M-5 7-11 16M-8-2-18-6"/>' },
-  { name: "Corsa", page: "hurdles.html", icon: '<path d="M-15 18V-4M15 18V-4M-21 18H-9M9 18H21"/><rect x="-21" y="-16" width="42" height="14" rx="3" fill="#fff"/><path d="M-10-14V-4M10-14V-4" stroke="#ee3b2b" stroke-width="7"/>' },
-  { name: "Frisbee", page: "frisbee.html", icon: '<g transform="rotate(-14)"><ellipse rx="21" ry="10" fill="#2e8fe0"/><ellipse cy="-2.5" rx="12" ry="4.5" fill="#5fd0ee" stroke="none"/></g>' }
+  { name: "Basket", page: "basket.html", color: "#ff9f4d", icon: '<circle r="21" fill="#e8672a"/><path d="M-21 0H21M0-21V21M-14-15.6Q-1.5 0-14 15.6M14-15.6Q1.5 0 14 15.6" fill="none"/>' },
+  { name: "Calcio", page: "football.html", color: "#7eda57", icon: '<circle r="21" fill="#fff"/><path d="M0-8 7.6-2.5 4.7 6.5H-4.7L-7.6-2.5Z" fill="#23264d"/><path d="M0-8V-21M7.6-2.5 20-6.5M4.7 6.5 12.3 17M-4.7 6.5-12.3 17M-7.6-2.5-20-6.5"/>' },
+  { name: "Corsa", page: "hurdles.html", color: "#ff7b72", icon: '<path d="M-13 18V-4M13 18V-4M-20 18H-7M7 18H20"/><rect x="-20" y="-17" width="40" height="14" rx="3" fill="#fff"/><path d="M-10.5-15.5H-3.5L-8.5-4.5H-15.5ZM5.5-15.5H12.5L7.5-4.5H.5Z" fill="#cf3320" stroke="none"/>' },
+  { name: "Frisbee", page: "frisbee.html", color: "#d5eefb", icon: '<g transform="rotate(-14)"><ellipse rx="21" ry="11" fill="#2e8fe0"/><ellipse cy="-2.5" rx="12" ry="5" fill="#5fd0ee" stroke="none"/></g>' }
 ];
 
-const sportLink = ({ name, page, icon }) => `<a href="${page}"><svg viewBox="-24 -24 48 48" aria-hidden="true">${icon}</svg>${name}</a>`;
+const sportLink = ({ name, page, color, icon }) => `<a href="${page}" style="background: ${color}"><svg viewBox="-24 -24 48 48" aria-hidden="true">${icon}</svg>${name}</a>`;
 
 const skySlice = (id, from, height) => `<svg id="${id}" viewBox="0 ${from} ${SKY.width} ${height}" preserveAspectRatio="none"><image href="art/park-sky.webp" width="${SKY.width}" height="${SKY.height}"/></svg>`;
 
@@ -79,18 +83,27 @@ function arrangeSky(scale, left, top, width) {
   const middle = (logoBottom + lowestPlay) / 2;
   const underCloud = (lowTop - top) * scale + cloudDepth + 6;
   band.style.top = `${underCloud > lowestPlay ? middle : Math.max(middle, underCloud)}px`;
-  const sportsTop = isShort ? bar.offsetTop + bar.offsetHeight + 10 : underSun;
-  sports.style.top = `${sportsTop}px`;
-  const sportsHeight = roofLine - sportsTop - 8;
-  sports.style.height = `${sportsHeight}px`;
-  sports.classList.toggle("is-low", !isShort && sportsHeight < LOW_SPORTS);
-  sports.classList.toggle("is-row", isShort);
   placeSlice("sky-high", skyLeft, highTop, skyWidth, SKY.split * size);
   placeSlice("sky-gap", skyLeft, highBottom - 1, skyWidth, lowTop - highBottom + 2);
   placeSlice("sky-low", skyLeft, lowTop, skyWidth, (SKY.height - SKY.split) * size);
 }
 
+function arrangePitch() {
+  const { clientWidth, clientHeight } = stage;
+  const size = Math.max(clientWidth / PITCH.width, clientHeight / PITCH.height);
+  const grassHeight = (PITCH.height - PITCH.grass) * size;
+  const grassTop = Math.min(PITCH.grass * size, clientHeight - Math.min(PITCH.room, grassHeight));
+  pitch.style.width = `${PITCH.width * size}px`;
+  pitch.style.left = `${(clientWidth - PITCH.width * size) / 2}px`;
+  pitch.style.top = `${grassTop - PITCH.grass * size}px`;
+  sports.style.top = `${grassTop - TITLE_RISE}px`;
+  const isLow = clientHeight - grassTop < LOW_SPORTS;
+  sports.classList.toggle("is-row", isLow && clientWidth >= ROW_WIDTH);
+  sports.classList.toggle("is-low", isLow && clientWidth < ROW_WIDTH);
+}
+
 function fitScene() {
+  arrangePitch();
   const fitted = Math.min(stage.clientWidth / SIZE.width, stage.clientHeight / SIZE.height);
   const scale = Math.max(fitted, stage.clientHeight / TALLEST_VIEW);
   const width = stage.clientWidth / scale;
@@ -105,6 +118,7 @@ function show() {
   lab.hidden = isPark;
   home.hidden = !isPark;
   sports.hidden = !isPark;
+  pitch.hidden = !isPark;
 }
 
 function offerFullScreen() {

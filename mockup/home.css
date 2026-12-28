@@ -10,14 +10,14 @@ main { position: relative; height: 100vh; height: 100dvh; max-width: 520px; marg
 #logo img { height: auto; }
 #band { position: absolute; inset: 0 0 auto; display: grid; justify-items: center; padding-bottom: 6px; }
 .is-park #logo, .is-park #band { visibility: hidden; }
-#sports { position: absolute; inset: 0 12px auto; display: grid; grid-template: auto repeat(2, minmax(0, 150px)) / repeat(2, minmax(0, 165px)); gap: 12px; place-content: center; }
-#sports h2 { grid-column: 1 / -1; font: 400 25px/1 "Bagel Fat One", sans-serif; text-align: center; }
-#sports a { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 6px; padding: 10px; color: #23264d; font: 400 20px/1 "Bagel Fat One", sans-serif; text-decoration: none; background: #fff; border-radius: 22px; box-shadow: 0 5px 0 #23264d66; touch-action: manipulation; }
-#sports a:active { transform: translateY(3px); box-shadow: 0 2px 0 #23264d66; }
-#sports svg { width: 100%; height: 100%; stroke: #23264d; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-#sports.is-low a { grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto; align-items: center; padding: 8px 12px; }
-#sports.is-row { grid-template: minmax(0, 130px) / repeat(4, minmax(0, 120px)); }
-#sports.is-row h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#pitch { position: absolute; height: auto; max-width: none; }
+#sports { position: absolute; inset: 0; padding: 0 12px calc(18px + env(safe-area-inset-bottom)); display: grid; grid-template: auto repeat(2, minmax(0, 165px)) / repeat(2, minmax(0, 165px)); gap: 15px 12px; place-content: start center; }
+#sports h2 { grid-column: 1 / -1; justify-self: center; padding: 11px 24px 12px; font: 400 25px/1 "Bagel Fat One", sans-serif; background: #fff; border: 4px solid #23264d; border-radius: 30px; box-shadow: 0 5px 0 #23264d; }
+#sports a { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); justify-items: center; gap: 6px; padding: 8px 10px 9px; color: #23264d; font: 400 22px/1 "Bagel Fat One", sans-serif; text-decoration: none; border: 4px solid #23264d; border-radius: 24px; box-shadow: 0 6px 0 #23264d; touch-action: manipulation; }
+#sports a:active { transform: translateY(4px); box-shadow: 0 2px 0 #23264d; }
+#sports svg { width: 100%; height: 100%; stroke: #23264d; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#sports.is-low a { grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto; align-items: center; padding: 5px 10px; font-size: 20px; }
+#sports.is-row { grid-template: auto minmax(0, 165px) / repeat(4, minmax(0, 118px)); }
 #play { width: 220px; min-height: 60px; color: #fff; font: 400 23px/1 "Bagel Fat One", sans-serif; background: #cf3320; border: 0; border-radius: 30px; box-shadow: 0 6px 0 #8f2114; cursor: pointer; touch-action: manipulation; }
 #play:active { transform: translateY(4px); box-shadow: 0 2px 0 #8f2114; }
 #play:focus-visible, #sports a:focus-visible { outline: 4px solid #23264d; outline-offset: 3px; }
@@ -25,5 +25,6 @@ main { position: relative; height: 100vh; height: 100dvh; max-width: 520px; marg
 .tag { display: grid; place-items: center; min-width: 46px; height: 46px; padding: 0 16px; color: #23264d; font: 600 16px/1 Lexend, sans-serif; text-decoration: none; background: #fff; border: 0; border-radius: 14px; box-shadow: 0 4px 0 #23264d66; cursor: pointer; touch-action: manipulation; }
 .tag:active { transform: translateY(2px); box-shadow: 0 2px 0 #23264d66; }
 .tag:focus-visible { outline: 4px solid #23264d; outline-offset: 2px; }
-#fullscreen { margin-left: auto; padding: 0; }
-#fullscreen svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+#fullscreen { margin-left: auto; }
+#fullscreen, #home { padding: 0; }
+#fullscreen svg, #home svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
