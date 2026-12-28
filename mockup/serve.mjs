@@ -3,8 +3,8 @@ import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
 
 const PORT = 5210;
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".woff2": "font/woff2" };
-const FILES = new Set(["index.html", "style.css", "shot.js", "game.js", "football.html", "football-shot.js", "football-game.js", "font/bagel-fat-one.woff2", "font/lexend.woff2"]);
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".woff2": "font/woff2", ".webp": "image/webp", ".svg": "image/svg+xml" };
+const FILES = new Set(["index.html", "style.css", "shot.js", "game.js", "ball-return.js", "art/court.webp", "art/pet.js", "art/keeper-ready.svg", "art/keeper-save.svg", "football.html", "football-shot.js", "football-game.js", "font/bagel-fat-one.woff2", "font/lexend.woff2"]);
 
 createServer(async (request, response) => {
   const name = new URL(request.url, "http://localhost").pathname.slice(1) || "index.html";

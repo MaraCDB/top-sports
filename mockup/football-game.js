@@ -21,6 +21,9 @@ const OUTCOMES = {
   weak: "Troppo piano: serve più forza"
 };
 
+const loadPicture = (source) => Object.assign(new Image(), { src: source });
+const keeperPictures = { ready: loadPicture("art/keeper-ready.svg"), save: loadPicture("art/keeper-save.svg") };
+
 let pace = "still";
 let phase = "ready";
 let turn = 0;
@@ -167,39 +170,18 @@ function drawFrame() {
 function drawKeeper() {
   const { height, z } = Kick.KEEPER;
   const { x, y, size } = project(keeperX, 0, z);
-  const isCatching = ball && ball.result === "saved";
-  const lift = isCatching ? 0.35 : 0;
-  const at = (dx, dy) => [x + dx * size, y - dy * size];
-  const limb = (points, width, color) => {
-    pen.lineCap = "round";
-    pen.lineJoin = "round";
-    [[width * size + 5 * view.scale, INK], [width * size, color]].forEach(([thick, paint]) => {
-      pen.beginPath();
-      points.forEach((point) => pen.lineTo(...at(...point)));
-      pen.lineWidth = thick; pen.strokeStyle = paint; pen.stroke();
-    });
-  };
-  const disc = (dx, dy, radius, color) => {
-    pen.beginPath(); pen.arc(...at(dx, dy), radius * size, 0, 7);
-    pen.fillStyle = color; pen.fill();
-    pen.lineWidth = 2.5 * view.scale; pen.strokeStyle = INK; pen.stroke();
-  };
+  const picture = ball?.result === "saved" ? keeperPictures.save : keeperPictures.ready;
+  const unit = (height * size) / 187;
+  const isMoving = PACES[pace] > 0;
+  const step = isMoving ? Math.sin(turn * 9) : 0;
   pen.fillStyle = "#23264d40";
-  pen.beginPath(); pen.ellipse(x, y, 0.55 * size, 0.1 * size, 0, 0, 7); pen.fill();
-  const stride = Math.sin(turn * 9) * 0.07 * (PACES[pace] ? 1 : 0);
-  limb([[-0.14, 0.7], [-0.2 - stride, 0.08]], 0.17, "#6a48b8");
-  limb([[0.14, 0.7], [0.2 + stride, 0.08]], 0.17, "#6a48b8");
-  limb([[-0.22, 1.12], [-0.5, 1.2 + lift]], 0.15, "#ffc629");
-  limb([[0.22, 1.12], [0.5, 1.2 + lift]], 0.15, "#ffc629");
-  limb([[0, 1.05], [0, 0.78]], 0.5, "#ffc629");
-  disc(-0.54, 1.24 + lift, 0.13, "#ffffff");
-  disc(0.54, 1.24 + lift, 0.13, "#ffffff");
-  disc(0, height - 0.32, 0.31, "#f2b98c");
-  pen.beginPath(); pen.arc(...at(0, height - 0.32), 0.31 * size, Math.PI, 0); pen.closePath();
-  pen.fillStyle = "#e5342b"; pen.fill(); pen.stroke();
-  pen.fillStyle = INK;
-  [-0.11, 0.11].forEach((side) => { pen.beginPath(); pen.arc(...at(side, height - 0.4), 0.04 * size, 0, 7); pen.fill(); });
-  pen.beginPath(); pen.arc(...at(0, height - 0.44), 0.09 * size, 0.2, Math.PI - 0.2); pen.lineWidth = 2 * view.scale; pen.stroke();
+  pen.beginPath(); pen.ellipse(x, y, 0.5 * size, 0.09 * size, 0, 0, 7); pen.fill();
+  if (!picture.complete) return;
+  pen.save();
+  pen.translate(x, y - Math.abs(step) * 0.06 * size);
+  pen.rotate(step * 0.05);
+  pen.drawImage(picture, -90 * unit, -208 * unit, 180 * unit, 214 * unit);
+  pen.restore();
 }
 
 function drawBall({ x, y, z }, roll) {

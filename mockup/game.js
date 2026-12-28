@@ -11,7 +11,7 @@ const HAND = { side: 0.52, lowest: 1, highest: 1.9, aboveFinger: 46 };
 const BALL_PACE = 1.4;
 const PACES = { slow: 0.55, medium: 0.75, fast: 1 };
 const HOOP_HEIGHT = 2.5;
-const FLOOR = { baseline: 5.5, keyHalf: 0.75, keyEnd: 3.3, arcSide: 1.6, arcStart: 4.3, arcDepth: 2.05 };
+const SCENE = { ratio: 782 / 1264, baseline: 971 / 1264, baselineZ: 5.5 };
 const REACH = { side: 0.8, height: 0.2 };
 const options = { motion: "still", pace: "slow" };
 const totals = { made: 0, tries: 0 };
@@ -26,11 +26,16 @@ let phase = "ready";
 let clock = 0;
 let charge = 0;
 let ball = null;
+let comeback = null;
 let flight = 0;
 let hand = { ...Shot.START };
 let netSwing = 0;
 let hoop = { x: 0, y: HOOP_HEIGHT };
 let view = { width: 390, height: 640, scale: 1 };
+
+const scenery = new Image();
+scenery.src = "art/court.webp";
+const lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const say = (text) => { messageBox.textContent = text; };
 const force = () => { const lap = (charge / CHARGE_SECONDS) % 2; return lap > 1 ? 2 - lap : lap; };
@@ -89,6 +94,7 @@ function explainMiss({ gap, offset }) {
 }
 
 function press() {
+  if (phase === "returning") endReturn();
   if (phase === "ready") beginCharge();
 }
 
@@ -106,10 +112,28 @@ function cancelPress() {
   if (phase === "charging") phase = "ready";
 }
 
+function endReturn() {
+  ball = null;
+  comeback = null;
+  phase = "ready";
+}
+
+function bringBack(dt) {
+  comeback.time += dt;
+  if (BallReturn.isOver(comeback)) {
+    endReturn();
+    return;
+  }
+  if (!BallReturn.isLeaving(comeback)) return;
+  ball.vx = comeback.side * 5;
+  Shot.step(ball, hoop, dt * BALL_PACE);
+}
+
 function update(dt) {
   moveHoop(dt);
   if (phase === "charging") charge += dt;
   netSwing = Math.max(0, netSwing - dt * 1.6);
+  if (phase === "returning") bringBack(dt);
   if (phase !== "flying") return;
   flight += dt;
   if (Shot.step(ball, hoop, dt * BALL_PACE)) {
@@ -118,9 +142,16 @@ function update(dt) {
     showScore();
     say(ball.touched ? "Canestro!" : "Canestro pulito!");
   }
-  const isOver = ball.scored ? ball.y < 0.4 : flight > 1.7;
+  const isOver = ball.scored ? ball.y < 0.4 : flight > 1.7 || (ball.vy < 0 && ball.y < 1);
   if (!isOver) return;
-  if (!ball.scored) say(explainMiss(ball.aim));
+  if (!ball.scored) {
+    say(explainMiss(ball.aim));
+    if (!lessMotion.matches) {
+      comeback = BallReturn.start(ball);
+      phase = "returning";
+      return;
+    }
+  }
   ball = null;
   phase = "ready";
 }
@@ -138,52 +169,15 @@ function shape(points, fill, line = 0) {
   if (line) { pen.lineWidth = line * view.scale; pen.strokeStyle = INK; pen.stroke(); }
 }
 
-function floorArc(centerZ, radiusX, radiusZ, from, to) {
-  return Array.from({ length: 41 }, (_, i) => {
-    const angle = from + ((to - from) * i) / 40;
-    return [Math.cos(angle) * radiusX, 0, centerZ + Math.sin(angle) * radiusZ];
-  });
-}
-
-function floorLine(points) {
-  pen.beginPath();
-  points.forEach(([x, y, z]) => { const p = project(x, y, z); pen.lineTo(p.x, p.y); });
-  pen.lineWidth = 5 * view.scale;
-  pen.lineJoin = "round";
-  pen.strokeStyle = "#ffffff";
-  pen.stroke();
-}
-
-function drawCourtLines() {
-  const { baseline, keyHalf, keyEnd, arcSide, arcStart, arcDepth } = FLOOR;
-  const key = [[-keyHalf, 0, baseline], [-keyHalf, 0, keyEnd], [keyHalf, 0, keyEnd], [keyHalf, 0, baseline]];
-  shape(key, "#3f7fc4");
-  floorLine([[-2.4, 0, baseline], [2.4, 0, baseline]]);
-  floorLine(key);
-  floorLine(floorArc(keyEnd, keyHalf, keyHalf * 0.8, Math.PI, Math.PI * 2));
-  floorLine([[-arcSide, 0, baseline], ...floorArc(arcStart, arcSide, arcDepth, Math.PI, Math.PI * 2), [arcSide, 0, baseline]]);
-}
-
 function drawCourt() {
-  const { width, height, scale } = view;
+  const { width, height } = view;
   pen.fillStyle = "#4fbfe6";
   pen.fillRect(0, 0, width, height);
-  pen.fillStyle = "#ffffff";
-  [[0.2, 0.08, 26], [0.27, 0.06, 34], [0.35, 0.085, 24], [0.75, 0.125, 24], [0.83, 0.105, 32]].forEach(([x, y, r]) => {
-    pen.beginPath(); pen.arc(width * x, height * y, r * scale, 0, 7); pen.fill();
-  });
-  const back = project(0, 0, 9);
-  const houses = [["#ff9d6c", 0, 130], ["#ffdf85", 0.2, 95], ["#f9a8c9", 0.38, 150], ["#8fd3c7", 0.6, 105], ["#c3a6f0", 0.78, 140]];
-  houses.forEach(([color, left, tall]) => {
-    pen.fillStyle = color;
-    pen.fillRect(width * left, back.y - tall * scale, width * 0.24, tall * scale);
-    pen.fillStyle = "#ffffffb0";
-    for (let row = 0; row < 2; row += 1) for (let column = 0; column < 2; column += 1) pen.fillRect(width * (left + 0.045 + column * 0.09), back.y - (tall - 18 - row * 34) * scale, width * 0.05, 18 * scale);
-  });
-  pen.fillStyle = "#7ccf4f";
-  pen.fillRect(0, back.y - 14 * scale, width, height);
-  shape([[-2.4, 0, -1.6], [2.4, 0, -1.6], [2.4, 0, 6.2], [-2.4, 0, 6.2]], "#e98a4b", 3);
-  drawCourtLines();
+  if (!scenery.complete) return;
+  const baseline = project(0, 0, SCENE.baselineZ).y;
+  const tall = Math.max(width / SCENE.ratio, baseline / SCENE.baseline, (height - baseline) / (1 - SCENE.baseline));
+  const wide = tall * SCENE.ratio;
+  pen.drawImage(scenery, (width - wide) / 2, baseline - tall * SCENE.baseline, wide, tall);
 }
 
 function drawHoopBack() {
@@ -265,19 +259,32 @@ function drawForceRing() {
   arc(Math.PI * 2 * force(), "#e5342b", 12);
 }
 
-function draw() {
-  drawCourt();
-  drawHoopBack();
-  drawRim(0, Math.PI);
-  const isInNet = ball && ball.y < hoop.y && ball.z > Shot.HOOP_Z - Shot.RIM;
-  const spot = ball ?? hand;
-  if (isInNet) drawBall(spot, flight * 5);
-  drawNet();
-  drawRim(Math.PI, Math.PI * 2);
-  if (!isInNet) drawBall(spot, flight * 5 * (ball ? 1 : 0));
-  drawForceRing();
+function drawReturn() {
+  const { ball: spot, helper } = BallReturn.pose(comeback, hand, Shot.BALL);
+  const point = project(helper.x, helper.y, helper.z);
+  const isOnGround = helper.y === 0;
+  if (isOnGround) BallReturn.drawHelper(pen, comeback, point, helper.lift);
+  drawBall(spot, spot.turn);
+  if (!isOnGround) BallReturn.drawHelper(pen, comeback, point, helper.lift);
 }
 
+function draw() {
+  const isHelped = comeback && !BallReturn.isLeaving(comeback);
+  const spot = ball ?? hand;
+  const turn = ball ? flight * 5 : 0;
+  const isBehind = spot.z > Shot.BOARD_Z;
+  const isInNet = !isBehind && ball && ball.y < hoop.y && ball.z > Shot.HOOP_Z - Shot.RIM;
+  drawCourt();
+  if (isBehind && !isHelped) drawBall(spot, turn);
+  drawHoopBack();
+  drawRim(0, Math.PI);
+  if (isInNet && !isHelped) drawBall(spot, turn);
+  drawNet();
+  drawRim(Math.PI, Math.PI * 2);
+  if (isHelped) drawReturn();
+  else if (!isInNet && !isBehind) drawBall(spot, turn);
+  drawForceRing();
+}
 
 function fitCanvas() {
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -297,8 +304,7 @@ function showOptions() {
 
 document.querySelectorAll(".row button").forEach((button) => button.addEventListener("click", () => {
   options[button.parentElement.dataset.option] = button.dataset.value;
-  phase = "ready";
-  ball = null;
+  endReturn();
   clock = 0;
   say(HINTS[options.motion]);
   showOptions();
