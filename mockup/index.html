@@ -10,16 +10,17 @@
 <body>
 <main>
   <div id="stage">
-    <svg id="scene" xmlns="http://www.w3.org/2000/svg"></svg>
+    <svg id="scene" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"></svg>
     <h1 id="logo"><img src="art/logo.webp" alt="Top Sports" width="978" height="530"></h1>
     <nav id="bar">
       <a class="tag" id="lab" href="https://lab.maramelchiori.it/">Torna al Lab</a>
+      <a class="tag" id="home" href="#" hidden>Torna alla home</a>
       <button class="tag" id="fullscreen" aria-label="Schermo intero" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     </nav>
+    <nav id="sports" aria-labelledby="choose" hidden><h2 id="choose">Scegli uno sport</h2></nav>
+    <div id="band"><button id="play">Gioca</button></div>
   </div>
-  <div id="band"></div>
 </main>
-<script src="art/pet.js"></script>
 <script src="home.js"></script>
 </body>
 </html>
