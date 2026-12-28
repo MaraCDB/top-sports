@@ -71,6 +71,15 @@ function chooseDifficulty() {
   Scoreboard.askDifficulty(mode, (difficulty) => startMatch({ difficulty }));
 }
 
+function chooseStart() {
+  if (match.stage === 0) {
+    startMatch();
+    return;
+  }
+  phase = "over";
+  Scoreboard.askResume(match.stage, (stage) => startMatch({ stage }));
+}
+
 function endMatch() {
   phase = "over";
   const { difficulty } = match;
@@ -155,7 +164,7 @@ function update(dt) {
   if (!ball.scored) {
     Match.count(match, false);
     say(explainMiss(ball.aim));
-    if (!lessMotion.matches) {
+    if (mode !== "minutes" && !lessMotion.matches) {
       comeback = BallReturn.start(ball);
       phase = "returning";
       return;
@@ -334,6 +343,6 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 fitCanvas();
-if (mode === "stages") say(Match.motion(match).hint);
+if (mode === "stages") chooseStart();
 else chooseDifficulty();
 requestAnimationFrame(frame);

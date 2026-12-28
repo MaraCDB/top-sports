@@ -91,6 +91,15 @@ const Scoreboard = (() => {
     open({ pose: "hold", title: "Quanto difficile?", detail: "Più è difficile, più il canestro si muove", actions });
   }
 
+  /** Asks whether to go on from the level reached or start again from the first. */
+  function askResume(stage, onChoice) {
+    const actions = [
+      { label: "Riprendi", note: `Livello ${stage + 1}`, run: () => onChoice(stage) },
+      { label: "Ricomincia", note: "Dal livello 1", run: () => onChoice(0) }
+    ];
+    open({ pose: "hold", title: "Si riparte!", detail: `L'ultima volta: livello ${stage + 1}, ${Match.STAGES[stage].name.toLowerCase()}`, actions });
+  }
+
   /** Opens the closing panel with what the player can do next. */
   function finish(match, { onAgain, onDifficulty }) {
     const isStages = match.mode === "stages";
@@ -100,5 +109,5 @@ const Scoreboard = (() => {
     open({ pose, title, detail: isStages ? detail : `${match.difficulty.name}. ${detail}`, actions });
   }
 
-  return { askDifficulty, finish, read, save, show };
+  return { askDifficulty, askResume, finish, read, save, show };
 })();
