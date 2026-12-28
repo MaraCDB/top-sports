@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Album: la Corsa (mockup)</title>
+<title>Album (mockup)</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="album.css">
 </head>
 <body>
 <main>
-  <header><h1>Corsa</h1><p>Figurine <b id="count"></b></p></header>
+  <header><h1 id="title">Corsa</h1><p>Figurine <b id="count"></b></p><nav id="tabs" aria-label="Pagine dell'album"></nav></header>
   <ul id="slots"></ul>
   <div id="views" role="group" aria-label="Solo per la prova">
     <button data-view="all" aria-pressed="true">Tutte vinte</button>
@@ -17,6 +17,8 @@
   </div>
 </main>
 <script src="art/pet.js"></script>
+<script src="sports.js"></script>
+<script src="player.js"></script>
 <script src="stickers.js"></script>
 <script src="album.js"></script>
 </body>
