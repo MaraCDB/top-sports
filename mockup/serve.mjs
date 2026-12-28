@@ -1,0 +1,17 @@
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname } from "node:path";
+
+const PORT = 5210;
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".woff2": "font/woff2" };
+const FILES = new Set(["index.html", "style.css", "shot.js", "game.js", "font/bagel-fat-one.woff2", "font/lexend.woff2"]);
+
+createServer(async (request, response) => {
+  const name = new URL(request.url, "http://localhost").pathname.slice(1) || "index.html";
+  if (!FILES.has(name)) {
+    response.writeHead(404).end();
+    return;
+  }
+  const body = await readFile(new URL(name, import.meta.url));
+  response.writeHead(200, { "Content-Type": TYPES[extname(name)], "Cache-Control": "no-store" }).end(body);
+}).listen(PORT, "0.0.0.0", () => console.log(`http://localhost:${PORT}/`));

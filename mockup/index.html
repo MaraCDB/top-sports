@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prova del tiro (mockup)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <canvas id="court" tabindex="0" aria-label="Campo: tieni premuto e rilascia per tirare"></canvas>
+  <section id="options" aria-label="Opzioni della prova">
+    <div id="status"><p id="message" role="status"></p><div id="score">Canestri <b id="made">0</b> su <b id="tries">0</b></div></div>
+    <div class="row" data-option="motion">
+      <button data-value="still">Fermo</button>
+      <button data-value="vertical">Su e giù</button>
+      <button data-value="sideways">Destra e sinistra</button>
+      <button data-value="both">Tutto</button>
+    </div>
+    <div class="row" data-option="pace">
+      <button data-value="slow">Piano</button>
+      <button data-value="medium">Medio</button>
+      <button data-value="fast">Veloce</button>
+    </div>
+  </section>
+</main>
+<script src="shot.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

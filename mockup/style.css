@@ -1,0 +1,17 @@
+@font-face { font-family: "Bagel Fat One"; src: url("font/bagel-fat-one.woff2") format("woff2"); }
+@font-face { font-family: "Lexend"; src: url("font/lexend.woff2") format("woff2"); font-weight: 100 900; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #23264d; }
+main { position: relative; display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: 520px; margin: 0 auto; overflow: hidden; color: #23264d; font: 600 15px/1.2 Lexend, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+canvas { flex: 1; min-height: 0; width: 100%; display: block; touch-action: none; cursor: pointer; outline: none; }
+canvas:focus-visible { box-shadow: inset 0 0 0 4px #fff; }
+#options { display: grid; gap: 6px; padding: 8px 8px max(8px, env(safe-area-inset-bottom)); background: #23264d; }
+.row { display: flex; gap: 6px; }
+.row button { flex: 1; min-height: 46px; padding: 4px 6px; color: #23264d; font: 600 14px/1.15 Lexend, sans-serif; background: #ffe9c2; border: 3px solid transparent; border-radius: 12px; cursor: pointer; touch-action: manipulation; }
+.row [aria-pressed="true"] { background: #ffc629; border-color: #fff; }
+.row [aria-pressed="true"]::before { content: "✓ "; }
+.row button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#status { display: flex; align-items: center; gap: 8px; height: 48px; color: #fff; }
+#message { flex: 1; margin: 0; padding-left: 4px; font-size: 16px; }
+#score { flex: none; padding: 4px 10px; color: #23264d; background: #fff; border-radius: 12px; }
+#score b { font: 400 20px "Bagel Fat One", sans-serif; }
