@@ -9,21 +9,17 @@ const ZONE_SHIFT = 0.09;
 const CAMERA = { y: 2.1, z: -3.2 };
 const HAND = { side: 0.52, lowest: 1, highest: 1.9, aboveFinger: 46 };
 const BALL_PACE = 1.4;
-const PACES = { slow: 0.55, medium: 0.75, fast: 1 };
+const SETTLING = 0.8;
 const HOOP_HEIGHT = 2.5;
 const SCENE = { ratio: 782 / 1264, baseline: 971 / 1264, baselineZ: 5.5 };
 const REACH = { side: 0.8, height: 0.2 };
-const options = { motion: "still", pace: "slow" };
-const totals = { made: 0, tries: 0 };
-const HINTS = {
-  still: "Metti la palla sotto il canestro, tieni premuto e rilascia!",
-  vertical: "Canestro più alto, un po' più di forza",
-  sideways: "Metti la palla un po' avanti: il canestro arriva",
-  both: "Metti la palla un po' avanti: il canestro arriva"
-};
+const asked = new URLSearchParams(location.search).get("mode");
+const mode = Match.MODES.includes(asked) ? asked : "stages";
 
+let match = Match.create(mode, Math.min(Scoreboard.read().stage, Match.STAGES.length - 1));
+let motion = { ...Match.motion(match) };
 let phase = "ready";
-let clock = 0;
+let turn = 0;
 let charge = 0;
 let ball = null;
 let comeback = null;
@@ -39,12 +35,8 @@ const lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const say = (text) => { messageBox.textContent = text; };
 const force = () => { const lap = (charge / CHARGE_SECONDS) % 2; return lap > 1 ? 2 - lap : lap; };
-const hoopAt = (time) => {
-  const moves = (name) => options.motion === name || options.motion === "both";
-  const turn = time * PACES[options.pace];
-  return { x: moves("sideways") ? Math.sin(turn) * REACH.side : 0, y: moves("vertical") ? HOOP_HEIGHT + Math.sin(turn * 0.75) * REACH.height : HOOP_HEIGHT };
-};
-const hoopOnArrival = () => hoopAt(clock + Shot.travelTime(hoop.y, hand.y) / BALL_PACE);
+const hoopAt = (angle) => ({ x: Math.sin(angle) * REACH.side * motion.side, y: HOOP_HEIGHT + Math.sin(angle * 0.75) * REACH.height * motion.lift });
+const hoopOnArrival = () => hoopAt(turn + (motion.pace * Shot.travelTime(hoop.y, hand.y)) / BALL_PACE);
 const findZone = () => Shot.perfectForce(hoopOnArrival().y) + ZONE_SHIFT;
 
 const aimAhead = () => (hand.x * (Shot.HOOP_Z - CAMERA.z)) / -CAMERA.z;
@@ -60,19 +52,30 @@ function followPointer(event) {
   hand = { x: clamp(x, -HAND.side, HAND.side), y: clamp(y, HAND.lowest, HAND.highest), z: 0 };
 }
 
-function showScore() {
-  const { made, tries } = totals;
-  document.getElementById("made").textContent = made;
-  document.getElementById("tries").textContent = tries;
+function moveHoop(dt) {
+  const goal = Match.motion(match);
+  ["side", "lift", "pace"].forEach((name) => { motion[name] += (goal[name] - motion[name]) * SETTLING * dt; });
+  turn += motion.pace * dt;
+  hoop = hoopAt(turn);
 }
 
-function moveHoop(dt) {
-  clock += dt;
-  hoop = hoopAt(clock);
+function startMatch(stage) {
+  match = Match.create(mode, stage);
+  phase = "ready";
+  say(Match.motion(match).hint);
+  court.focus({ preventScroll: true });
+}
+
+function endMatch() {
+  phase = "over";
+  const nextStage = Match.isLastStage(match) ? 0 : match.stage + 1;
+  if (mode === "stages") Scoreboard.save({ stage: nextStage });
+  Scoreboard.finish(match, () => startMatch(mode === "stages" ? nextStage : 0));
 }
 
 function beginCharge() {
   phase = "charging";
+  match.isRunning = true;
   charge = 0;
   say("");
 }
@@ -81,8 +84,6 @@ function shoot() {
   const target = hoopOnArrival();
   ball = Shot.launch(force(), target, hand, aimAhead());
   ball.aim = { level: force(), gap: force() - findZone(), offset: target.x - aimAhead() };
-  totals.tries += 1;
-  showScore();
   flight = 0;
   phase = "flying";
 }
@@ -95,7 +96,7 @@ function explainMiss({ gap, offset }) {
 
 function press() {
   if (phase === "returning") endReturn();
-  if (phase === "ready") beginCharge();
+  if (phase === "ready" && !Match.isOver(match)) beginCharge();
 }
 
 function release() {
@@ -131,20 +132,22 @@ function bringBack(dt) {
 
 function update(dt) {
   moveHoop(dt);
+  Match.tick(match, dt);
+  if (Match.isOver(match) && (phase === "ready" || phase === "charging")) endMatch();
   if (phase === "charging") charge += dt;
   netSwing = Math.max(0, netSwing - dt * 1.6);
   if (phase === "returning") bringBack(dt);
   if (phase !== "flying") return;
   flight += dt;
   if (Shot.step(ball, hoop, dt * BALL_PACE)) {
-    totals.made += 1;
+    Match.count(match, true);
     netSwing = 1;
-    showScore();
     say(ball.touched ? "Canestro!" : "Canestro pulito!");
   }
   const isOver = ball.scored ? ball.y < 0.4 : flight > 1.7 || (ball.vy < 0 && ball.y < 1);
   if (!isOver) return;
   if (!ball.scored) {
+    Match.count(match, false);
     say(explainMiss(ball.aim));
     if (!lessMotion.matches) {
       comeback = BallReturn.start(ball);
@@ -295,22 +298,6 @@ function fitCanvas() {
   draw();
 }
 
-function showOptions() {
-  document.querySelectorAll(".row button").forEach((button) => {
-    button.setAttribute("aria-pressed", String(options[button.parentElement.dataset.option] === button.dataset.value));
-  });
-  showScore();
-}
-
-document.querySelectorAll(".row button").forEach((button) => button.addEventListener("click", () => {
-  options[button.parentElement.dataset.option] = button.dataset.value;
-  endReturn();
-  clock = 0;
-  say(HINTS[options.motion]);
-  showOptions();
-  court.focus({ preventScroll: true });
-}));
-
 court.addEventListener("pointerdown", (event) => {
   if (!event.isPrimary || event.button !== 0) return;
   court.setPointerCapture(event.pointerId);
@@ -322,11 +309,11 @@ court.addEventListener("pointerup", (event) => { if (event.isPrimary) release();
 court.addEventListener("pointercancel", cancelPress);
 court.addEventListener("contextmenu", (event) => event.preventDefault());
 window.addEventListener("keydown", (event) => {
-  if (event.code !== "Space" || event.target.closest("button")) return;
+  if (event.code !== "Space" || event.target.closest("button, a")) return;
   event.preventDefault();
   if (!event.repeat) press();
 });
-window.addEventListener("keyup", (event) => { if (event.code === "Space" && !event.target.closest("button")) release(); });
+window.addEventListener("keyup", (event) => { if (event.code === "Space" && !event.target.closest("button, a")) release(); });
 window.addEventListener("blur", cancelPress);
 new ResizeObserver(fitCanvas).observe(court);
 
@@ -336,10 +323,10 @@ function frame(now) {
   owed += Math.min((now - last) / 1000, 0.1);
   last = now;
   for (; owed >= STEP; owed -= STEP) update(STEP);
+  Scoreboard.show(match);
   draw();
   requestAnimationFrame(frame);
 }
 fitCanvas();
-showOptions();
-say(HINTS.still);
+say(Match.motion(match).hint);
 requestAnimationFrame(frame);

@@ -3,32 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Prova del tiro (mockup)</title>
+<title>Basket (mockup)</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="basket.css">
 </head>
 <body>
 <main>
-  <a class="to-park" href="./#parco">‹ Parco</a>
+  <a class="to-park" href="basket-modes.html">‹ Modi</a>
+  <div id="counter" role="img"></div>
   <canvas id="court" tabindex="0" aria-label="Campo: tieni premuto e rilascia per tirare"></canvas>
-  <section id="options" aria-label="Opzioni della prova">
-    <div id="status"><p id="message" role="status"></p><div id="score">Canestri <b id="made">0</b> su <b id="tries">0</b></div></div>
-    <div class="row" data-option="motion">
-      <button data-value="still">Fermo</button>
-      <button data-value="vertical">Su e giù</button>
-      <button data-value="sideways">Destra e sinistra</button>
-      <button data-value="both">Tutto</button>
-    </div>
-    <div class="row" data-option="pace">
-      <button data-value="slow">Piano</button>
-      <button data-value="medium">Medio</button>
-      <button data-value="fast">Veloce</button>
+  <section id="options" aria-label="Suggerimento">
+    <div id="status"><p id="message" role="status"></p></div>
+  </section>
+  <section id="ending" role="dialog" aria-modal="true" aria-labelledby="title" aria-describedby="detail" tabindex="-1" hidden>
+    <div id="card">
+      <img id="picture" alt="">
+      <div><h1 id="title"></h1><p id="detail"></p></div>
+      <div id="choices"><button id="again"></button><a href="basket-modes.html">Cambia modo</a></div>
     </div>
   </section>
 </main>
 <script src="shot.js"></script>
 <script src="art/pet.js"></script>
 <script src="ball-return.js"></script>
+<script src="sports.js"></script>
+<script src="player.js"></script>
+<script src="match.js"></script>
+<script src="scoreboard.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
