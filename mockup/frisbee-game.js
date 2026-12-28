@@ -9,11 +9,14 @@ const GROUND = { wall: 440, feet: 556 };
 const SCENE = { width: 757, wall: 824, drift: 0.4 };
 const HAND = { left: 46, right: 170, low: 60, high: 210 };
 const DOG_PLACE = 285;
-const DISC_PLACE = 96;
+const DISC_PLACE = { narrow: 96, wide: 250 };
 const PET = { height: 82, units: 276 };
 const STRIDE = 150;
-const AFTER = { skip: 0.7, cover: 2.3, swap: 2.6, end: 2.9 };
+const AFTER = { skip: 0.35, cover: 1.1, swap: 1.3, end: 1.5 };
+const CHEER_SECONDS = 1.1;
 const HINT = "Tieni premuto e rilascia per lanciare";
+const asked = new URLSearchParams(location.search).get("mode");
+const mode = Match.MODES.includes(asked) ? asked : "stages";
 const FLOWERS = ["#ffffff", "#ff8fc0", "#ffe45e"];
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 const TOUCHED = {
@@ -26,8 +29,7 @@ const loadPicture = (source) => Object.assign(new Image(), { src: source });
 const sky = loadPicture("art/park-sky.webp");
 const town = loadPicture("art/park-town.webp");
 
-let best = 0;
-let throws = 0;
+let match = Match.create(mode, { stage: Math.min(Scoreboard.read().stage, Match.STAGES.length - 1) });
 let phase = "ready";
 let clock = 0;
 let charge = 0;
@@ -36,8 +38,7 @@ let hand = { x: 96, height: 110 };
 let camera = 0;
 let flight = null;
 let caughtAt = 0;
-let isRecord = false;
-let view = { width: 390, height: 634, scale: 1 };
+let view = { width: 390, height: 634, scale: 1, pixel: 1 };
 
 const say = (text) => { messageBox.textContent = text; };
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -53,6 +54,38 @@ function followPointer(event) {
   };
 }
 
+const isWide = () => view.width / view.scale > 700;
+const discPlace = () => (isWide() ? DISC_PLACE.wide : DISC_PLACE.narrow);
+
+function startMatch(settings) {
+  match = Match.create(mode, settings);
+  prepare();
+  if (mode === "stages") say(Match.STAGES[match.stage].hint);
+  meadow.focus({ preventScroll: true });
+}
+
+function chooseDifficulty() {
+  phase = "asking";
+  Scoreboard.askDifficulty(mode, (difficulty) => startMatch({ difficulty }));
+}
+
+function chooseStart() {
+  if (match.stage === 0) {
+    startMatch();
+    return;
+  }
+  phase = "asking";
+  Scoreboard.askResume(match.stage, (stage) => startMatch({ stage }));
+}
+
+function endMatch() {
+  phase = "over";
+  const { difficulty } = match;
+  const stage = Match.isLastStage(match) ? 0 : match.stage + 1;
+  if (mode === "stages") Scoreboard.save({ stage });
+  Scoreboard.finish(match, { onAgain: () => startMatch(mode === "stages" ? { stage } : { difficulty }), onDifficulty: chooseDifficulty });
+}
+
 function prepare() {
   flight = null;
   camera = 0;
@@ -62,11 +95,12 @@ function prepare() {
 
 function press(event) {
   isHeld = true;
-  if (phase === "after" && clock - caughtAt > AFTER.skip && clock - caughtAt < AFTER.cover) caughtAt = clock - AFTER.cover;
+  if (phase === "after" && !Match.isOver(match) && clock - caughtAt > AFTER.skip && clock - caughtAt < AFTER.cover) caughtAt = clock - AFTER.cover;
   if (phase !== "ready") return;
   if (event) followPointer(event);
   phase = "charging";
   charge = 0;
+  match.isRunning = true;
   say("");
 }
 
@@ -78,9 +112,8 @@ function release() {
     say("Tieni premuto più a lungo, poi rilascia");
     return;
   }
-  flight = Flight.launch({ force: force(), x: hand.x, height: hand.height, dogX: DOG_PLACE, random: Math.random });
+  flight = Flight.launch({ force: force(), x: hand.x, height: hand.height, dogX: DOG_PLACE, course: match.course, random: Math.random });
   phase = "flying";
-  throws += 1;
   say("Tieni premuto: sale. Lascia: scende");
 }
 
@@ -89,31 +122,41 @@ function cancelPress() {
   if (phase === "charging") phase = "ready";
 }
 
+function messageAtCatch() {
+  if (Match.isOver(match) && mode !== "long") return mode === "stages" ? "Stelle prese tutte!" : "Tempo scaduto!";
+  return flight.result === "low" ? "Preso! Era troppo vicino al cane" : "Preso! La spinta era finita";
+}
+
 function finish() {
   phase = "after";
   caughtAt = clock;
-  const metres = Flight.metres(flight);
-  isRecord = metres > best;
-  say(flight.result === "low" ? "Preso! Era troppo vicino al cane" : "Preso! La spinta era finita");
-  if (!isRecord) return;
-  best = metres;
-  document.getElementById("best").textContent = best;
+  say(messageAtCatch());
 }
 
 function update(dt) {
   clock += dt;
+  if (phase === "asking" || phase === "over") return;
+  Match.tick(match, dt);
   if (phase === "charging") charge += dt;
   if (phase === "flying") {
-    Flight.step(flight, isHeld, dt).forEach((kind) => { if (TOUCHED[kind]) say(TOUCHED[kind]); });
-    camera = Math.max(camera, flight.x - DISC_PLACE - Math.max(0, hand.x - DISC_PLACE) * Math.max(0, 1 - flight.time));
+    const touched = Flight.step(flight, isHeld, dt);
+    touched.forEach((kind) => { if (TOUCHED[kind]) say(TOUCHED[kind]); });
+    Match.count(match, flight, touched.filter((kind) => kind === "star").length);
+    if (Match.isOver(match) && !flight.isLanding && !flight.result) {
+      Flight.land(flight);
+      say(messageAtCatch());
+    }
+    camera = Math.max(camera, flight.x - discPlace() - Math.max(0, hand.x - discPlace()) * Math.max(0, 1 - flight.time));
     if (flight.result) finish();
   } else if (phase === "after") {
     const age = clock - caughtAt;
     const slow = Math.max(0, 1 - age / 0.7);
     flight.dog.x += flight.speed * slow * dt;
     camera += (flight.dog.x - 195 - camera) * Math.min(1, dt * 4);
-    if (age >= AFTER.end || (calm.matches && age >= AFTER.cover)) prepare();
-  }
+    if (Match.isOver(match)) {
+      if (age >= CHEER_SECONDS) endMatch();
+    } else if (age >= AFTER.end || (calm.matches && age >= AFTER.cover)) prepare();
+  } else if (Match.isOver(match)) endMatch();
 }
 
 function paint(fill, trace, width = 3) {
@@ -192,13 +235,7 @@ function drawDistances(width) {
 }
 
 function drawDisc(x, y, tilt, size = 1) {
-  pen.save();
-  pen.translate(x, y);
-  pen.rotate(tilt);
-  pen.scale(size, size);
-  oval(0, 0, 25, 9, "#e5342b", 3);
-  oval(0, -2.5, 15, 4.2, "#ffc629");
-  pen.restore();
+  drawFlyingDisc(pen, x, y, tilt, size);
 }
 
 function drawTree(x, height, shake) {
@@ -296,7 +333,7 @@ function drawPetDog(x, y, pose, turn = 0, disc = null) {
 }
 
 function drawDog() {
-  if (phase === "ready" || phase === "charging") {
+  if (!flight) {
     const hop = calm.matches ? 0 : Math.abs(Math.sin(clock * 6));
     drawPetDog(DOG_PLACE, hop * 6, { armL: 0.6 + hop * 0.5, armR: 0.6 + hop * 0.5, mouth: 0.5, look: { x: -1, y: -0.4 } });
     return;
@@ -311,8 +348,8 @@ function drawDog() {
 }
 
 function drawFreeDisc() {
-  if (phase === "after") return;
-  if (phase !== "flying") {
+  if (phase === "after" || phase === "over") return;
+  if (!flight) {
     drawDisc(hand.x, GROUND.feet - hand.height, -0.12);
     return;
   }
@@ -320,7 +357,7 @@ function drawFreeDisc() {
   const y = GROUND.feet - flight.height;
   const isDazed = flight.time < flight.dazedUntil && !calm.matches;
   if (flight.time < flight.rideUntil) drawGull(x, y - 20);
-  if (isHeld && flight.spin > 0 && !calm.matches) {
+  if (isHeld && flight.spin > 0 && !flight.isLanding && !calm.matches) {
     pen.lineCap = "round";
     pen.lineWidth = 3.5;
     pen.strokeStyle = "#ffffff";
@@ -329,43 +366,38 @@ function drawFreeDisc() {
   drawDisc(x, y, flight.tilt + (isDazed ? Math.sin(clock * 30) * 0.35 : 0));
 }
 
-function drawMeters(width, top) {
-  if (phase !== "flying") return;
-  const x = 118;
-  const y = 12 - top;
-  const long = Math.min(width - x - 12, 260);
-  paint("#ffffff", () => pen.roundRect(x, y, long, 46, 14), 3);
+/** Draws the push left in the disc, in page pixels so that it keeps clear of the buttons. */
+function drawSpin() {
+  if (phase !== "flying" || flight.isLanding) return;
+  const isLow = flight.spin <= 0.2;
+  const [x, y] = isWide() ? [104, 16] : [10, 64];
+  const room = isWide() ? document.getElementById("counter").offsetLeft - x - 94 : 110;
+  const gauge = Math.max(40, Math.min(110, room));
+  pen.save();
+  pen.setTransform(view.pixel, 0, 0, view.pixel, 0, 0);
+  paint("#ffffff", () => pen.roundRect(x, y, gauge + 86, 30, 12), 3);
   pen.fillStyle = INK;
   pen.textAlign = "left";
-  pen.font = "600 13px Lexend, sans-serif";
-  pen.fillText(flight.spin > 0.2 ? "Spinta" : "Quasi finita!", x + 12, y + 18);
-  paint("#d9dbea", () => pen.roundRect(x + 12, y + 25, long - 112, 12, 6), 2);
-  if (flight.spin > 0.02) paint(flight.spin > 0.2 ? "#2f9e4a" : "#e5342b", () => pen.roundRect(x + 12, y + 25, Math.max(8, (long - 112) * flight.spin), 12, 6), 2);
-  pen.fillStyle = INK;
-  pen.textAlign = "right";
-  pen.font = '400 24px "Bagel Fat One", sans-serif';
-  pen.fillText(`${Flight.metres(flight)} m`, x + long - 12, y + 32);
+  pen.font = "600 14px Lexend, sans-serif";
+  pen.fillText(isLow ? "Finisce!" : "Spinta", x + 10, y + 20);
+  paint("#d9dbea", () => pen.roundRect(x + 74, y + 9, gauge, 12, 6), 2);
+  if (flight.spin > 0.02) paint(isLow ? "#e5342b" : "#2f9e4a", () => pen.roundRect(x + 74, y + 9, Math.max(8, gauge * flight.spin), 12, 6), 2);
+  pen.restore();
 }
 
-function drawResult(width, top) {
-  if (phase !== "after") return;
+function drawCatch(width, top) {
+  if (phase !== "after" || mode === "long" || flight.stars === 0) return;
   const middle = width / 2;
-  const y = 150 - top / 2;
-  paint("#ffffff", () => pen.roundRect(middle - 130, y, 260, 122, 24), 4);
-  pen.textAlign = "center";
-  pen.fillStyle = INK;
-  pen.font = '400 46px "Bagel Fat One", sans-serif';
-  pen.fillText(`${Flight.metres(flight)} metri`, middle, y + 54);
-  Art.star(pen, middle - 30, y + 84, 13, "#ffc629", 3);
-  pen.fillStyle = INK;
-  pen.font = "600 20px Lexend, sans-serif";
+  const y = 190 - top / 2;
+  const gain = `+${flight.stars}`;
   pen.textAlign = "left";
-  pen.fillText(`${flight.stars}`, middle - 6, y + 91);
-  if (!isRecord || throws < 2) return;
-  paint("#ffc629", () => pen.roundRect(middle - 88, y - 22, 176, 34, 17), 3);
-  pen.textAlign = "center";
+  pen.font = '400 38px "Bagel Fat One", sans-serif';
+  const span = pen.measureText(gain).width + 48;
+  const left = middle - span / 2;
+  paint("#ffffff", () => pen.roundRect(left - 20, y, span + 40, 64, 24), 4);
+  Art.star(pen, left + span - 18, y + 33, 17, "#ffc629", 3);
   pen.fillStyle = INK;
-  pen.fillText("Nuovo record!", middle, y + 2);
+  pen.fillText(gain, left, y + 46);
 }
 
 function drawForceRing() {
@@ -404,8 +436,8 @@ function draw() {
   drawDistances(width);
   drawFreeDisc();
   drawForceRing();
-  drawMeters(width, height - 634);
-  drawResult(width, top);
+  drawSpin();
+  drawCatch(width, top);
   drawCover(width, height, top);
 }
 
@@ -413,7 +445,7 @@ function fitCanvas() {
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
   meadow.width = meadow.clientWidth * ratio;
   meadow.height = meadow.clientHeight * ratio;
-  view = { width: meadow.width, height: meadow.height, scale: Math.min(meadow.width / 390, meadow.height / 610) };
+  view = { width: meadow.width, height: meadow.height, scale: Math.min(meadow.width / 390, meadow.height / 610), pixel: meadow.width / meadow.clientWidth };
   draw();
 }
 
@@ -430,11 +462,11 @@ meadow.addEventListener("pointerup", (event) => { if (event.isPrimary) release()
 meadow.addEventListener("pointercancel", cancelPress);
 meadow.addEventListener("contextmenu", (event) => event.preventDefault());
 window.addEventListener("keydown", (event) => {
-  if (event.code !== "Space") return;
+  if (event.code !== "Space" || event.target.closest("button")) return;
   event.preventDefault();
   if (!event.repeat) press();
 });
-window.addEventListener("keyup", (event) => { if (event.code === "Space") release(); });
+window.addEventListener("keyup", (event) => { if (event.code === "Space" && !event.target.closest("button")) release(); });
 window.addEventListener("blur", cancelPress);
 new ResizeObserver(fitCanvas).observe(meadow);
 
@@ -444,9 +476,12 @@ function frame(now) {
   owed += Math.min((now - last) / 1000, 0.1);
   last = now;
   for (; owed >= STEP; owed -= STEP) update(STEP);
+  Scoreboard.show(match);
   draw();
   requestAnimationFrame(frame);
 }
 fitCanvas();
-prepare();
+say(HINT);
+if (mode === "stages") chooseStart();
+else chooseDifficulty();
 requestAnimationFrame(frame);

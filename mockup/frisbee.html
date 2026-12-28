@@ -3,20 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Prova del frisbee (mockup)</title>
+<title>Frisbee (mockup)</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="basket.css">
 </head>
 <body>
 <main>
-  <a class="to-park" href="./#parco">‹ Parco</a>
+  <a class="to-park" href="frisbee-modes.html">‹ Modi</a>
+  <div id="counter" role="img"></div>
   <canvas id="court" tabindex="0" aria-label="Parco: tieni premuto e rilascia per lanciare, poi tieni premuto per far salire il frisbee e lascia per farlo scendere"></canvas>
-  <section id="options" aria-label="Lancio">
-    <div id="status"><p id="message" role="status"></p><div id="score">Record <b id="best">0</b> m</div></div>
+  <section id="options" aria-label="Suggerimento">
+    <div id="status"><p id="message" role="status"></p></div>
+  </section>
+  <section id="ending" role="dialog" aria-labelledby="title" aria-describedby="detail" tabindex="-1" hidden>
+    <div id="card">
+      <img id="picture" alt="">
+      <div><h1 id="title"></h1><p id="detail"></p></div>
+      <div id="choices"></div>
+    </div>
   </section>
 </main>
 <script src="art/pet.js"></script>
 <script src="frisbee-throw.js"></script>
+<script src="frisbee-rules.js"></script>
+<script src="scoreboard.js"></script>
 <script src="frisbee-game.js"></script>
 </body>
 </html>
