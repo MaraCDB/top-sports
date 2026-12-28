@@ -250,6 +250,11 @@ function drawBall({ x, y, z }, turn) {
   pen.save();
   pen.translate(p.x, p.y);
   pen.rotate(turn);
+  if (Treats.isOn) {
+    Treats.watermelon(pen, r);
+    pen.restore();
+    return;
+  }
   pen.beginPath(); pen.arc(0, 0, r, 0, 7);
   pen.fillStyle = "#ff8a1f"; pen.fill();
   pen.lineWidth = r * 0.1; pen.strokeStyle = INK; pen.stroke();

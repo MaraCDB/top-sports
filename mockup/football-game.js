@@ -229,6 +229,11 @@ function drawBall({ x, y, z }, roll) {
   pen.save();
   pen.translate(p.x, p.y);
   pen.rotate(roll);
+  if (Treats.isOn) {
+    Treats.meatball(pen, r);
+    pen.restore();
+    return;
+  }
   pen.beginPath(); pen.arc(0, 0, r, 0, 7);
   pen.fillStyle = "#ffffff"; pen.fill();
   pen.save();

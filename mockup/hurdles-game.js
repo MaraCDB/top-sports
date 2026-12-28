@@ -145,7 +145,8 @@ function drawObstacle(obstacle, screenX) {
   pen.save();
   oval(screenX + obstacle.width / 2, GROUND.feet + 1, obstacle.width * 0.65, 5, "#23264d33", 0);
   pen.translate(screenX + obstacle.width / 2 + fallen * 22, GROUND.feet - Math.sin(fallen * Math.PI) * 14);
-  if (obstacle.kind === "tyres" && fallen) {
+  if (obstacle.kind === "tyres" && fallen && Treats.isOn) Treats.spill(pen, obstacle.width, obstacle.height, fallen);
+  else if (obstacle.kind === "tyres" && fallen) {
     const thick = obstacle.height / 4;
     [0, 1, 2, 3].forEach((index) => {
       const reach = (index - 1.2) * 27 * fallen;
@@ -155,7 +156,8 @@ function drawObstacle(obstacle, screenX) {
     });
   } else {
     pen.rotate(fallen * Math.PI / 2);
-    DRAWINGS[obstacle.kind](obstacle.width, obstacle.height);
+    if (Treats.isOn) Treats.ICES[obstacle.kind](pen, obstacle.width, obstacle.height);
+    else DRAWINGS[obstacle.kind](obstacle.width, obstacle.height);
   }
   pen.restore();
 }

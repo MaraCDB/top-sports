@@ -1,0 +1,10 @@
+#treats { flex: 1; min-height: 0; display: grid; grid-template: repeat(2, minmax(0, 280px)) / repeat(2, minmax(0, 1fr)); align-content: center; gap: 16px 12px; }
+#treats a { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; min-height: 0; padding: 10px 6px 12px; color: inherit; text-align: center; text-decoration: none; border: 4px solid #23264d; border-radius: 28px; box-shadow: 0 6px 0 #23264d; touch-action: manipulation; }
+#treats a:active { translate: 0 4px; box-shadow: 0 2px 0 #23264d; }
+#treats canvas { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+#treats b { font: 400 clamp(19px, 5.6vw, 26px)/1.05 "Bagel Fat One", sans-serif; }
+#treats span { margin-top: 4px; font-size: 13px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  #treats { grid-template: minmax(0, 1fr) / repeat(4, minmax(0, 1fr)); }
+  #treats b { font-size: 19px; }
+}

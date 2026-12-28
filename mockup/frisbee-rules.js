@@ -15,6 +15,11 @@ function drawFlyingDisc(pen, x, y, tilt, size = 1) {
   pen.translate(x, y);
   pen.rotate(tilt);
   pen.scale(size, size);
+  if (Treats.isOn) {
+    Treats.doughnut(pen);
+    pen.restore();
+    return;
+  }
   oval(0, 25, 9, "#e5342b");
   pen.lineWidth = 3;
   pen.strokeStyle = "#23264d";
