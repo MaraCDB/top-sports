@@ -43,15 +43,6 @@ const Treats = (() => {
       pen.save();
       pen.clip();
       [-88, -46, 0, 46, 88].forEach((x) => stripe(pen, x));
-      const wedge = (reach) => () => {
-        pen.moveTo(8 - reach * 0.1, 8 - reach * 0.1);
-        pen.lineTo(104 + reach, -46 - reach);
-        pen.lineTo(74 + reach, 104 + reach);
-        pen.closePath();
-      };
-      shape(pen, "#e9f7c8", wedge(6), 9);
-      shape(pen, "#f2455a", () => { pen.moveTo(22, 16); pen.lineTo(82, -22); pen.quadraticCurveTo(92, 26, 62, 68); pen.closePath(); });
-      [[46, 16, 0.3], [68, 2, 0.1], [66, 34, 0.7]].forEach(([x, y, turn]) => oval(pen, x, y, 4.5, 7.5, INK, 0, turn));
       pen.restore();
       oval(pen, -42, -52, 17, 9, "#c9f2a8", 0, -0.7);
       shape(pen, "transparent", () => pen.arc(0, 0, 100, 0, FULL), 10);
