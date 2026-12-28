@@ -18,7 +18,8 @@ const LOGO_RATIO = 978 / 530;
 const BESIDE_BUTTONS = 300;
 const PLAY_ROOM = 84;
 const CLOUD_OVERLAP = 14;
-const SKY = { width: 757, height: 824, sun: 40, sunCloud: 190, split: 212, hiddenLeft: 120, scale: 630 / 757 };
+const SMALLEST_LOGO = 0.8;
+const SKY = { width: 757, height: 824, sun: 40, sunCloud: 190, split: 212, smallCloud: 331, hiddenLeft: 120, scale: 630 / 757 };
 const PARK_WALL = 236;
 const HAPPY_RUNNER = 13;
 
@@ -130,17 +131,23 @@ function arrangeSky(scale, left, top, width) {
   const room = roofLine - underSun - PLAY_ROOM;
   const isShort = room < stage.clientHeight * 0.15;
   const logoTop = isShort ? bar.offsetTop : underSun;
-  const logoWidth = isShort
+  const lowestPlay = roofLine - band.offsetHeight;
+  const cloudDepth = (SKY.smallCloud - SKY.split) * size * scale;
+  const fullWidth = isShort
     ? Math.min(stage.clientWidth - BESIDE_BUTTONS, (stage.clientHeight - 130) * LOGO_RATIO)
     : Math.min(stage.clientWidth - 20, 420, room * LOGO_RATIO);
+  const widthAboveCloud = (lowestPlay - cloudDepth - logoTop) * LOGO_RATIO;
+  const logoWidth = widthAboveCloud < fullWidth * SMALLEST_LOGO ? fullWidth : Math.min(fullWidth, widthAboveCloud);
   logo.style.top = `${logoTop}px`;
   logo.firstElementChild.style.width = `${logoWidth}px`;
   const logoBottom = logoTop + logoWidth / LOGO_RATIO;
-  band.style.top = `${(logoBottom + roofLine - band.offsetHeight) / 2}px`;
   const highBottom = highTop + SKY.split * size;
   const underLogo = Math.max(highBottom, top + logoBottom / scale - 8);
   const roofs = HOME_WALL - ROOFS;
   const lowTop = underLogo + KITE_ROOM > roofs ? roofs + KITE_ROOM : underLogo;
+  const middle = (logoBottom + lowestPlay) / 2;
+  const underCloud = (lowTop - top) * scale + cloudDepth + 6;
+  band.style.top = `${underCloud > lowestPlay ? middle : Math.max(middle, underCloud)}px`;
   placeSlice("sky-high", skyLeft, highTop, skyWidth, SKY.split * size);
   placeSlice("sky-gap", skyLeft, highBottom - 1, skyWidth, lowTop - highBottom + 2);
   placeSlice("sky-low", skyLeft, lowTop, skyWidth, (SKY.height - SKY.split) * size);
