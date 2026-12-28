@@ -2,6 +2,7 @@ const stage = document.getElementById("stage");
 const scene = document.getElementById("scene");
 const logo = document.getElementById("logo");
 const band = document.getElementById("band");
+const bar = document.getElementById("bar");
 const lab = document.getElementById("lab");
 const fullScreen = document.getElementById("fullscreen");
 const installed = matchMedia("(display-mode: fullscreen), (display-mode: standalone)");
@@ -10,7 +11,12 @@ const SIZE = { width: 390, height: 600 };
 const TOWN = { width: 390, height: 424 };
 const HOME_WALL = 600;
 const PATH_START = 590;
-const TALLEST_VIEW = 720;
+const TALLEST_VIEW = 800;
+const ROOFS = 245;
+const KITE_ROOM = 60;
+const LOGO_RATIO = 978 / 530;
+const BESIDE_BUTTONS = 300;
+const SKY = { width: 757, height: 824, sun: 40, sunCloud: 190, split: 212, hiddenLeft: 120, scale: 630 / 757 };
 const PARK_WALL = 236;
 const HAPPY_RUNNER = 13;
 
@@ -41,14 +47,20 @@ const basketball = (x, y, size) => `<g transform="translate(${x} ${y}) scale(${s
 const football = (x, y, size) => `<g transform="translate(${x} ${y}) scale(${size / 20})" stroke="${INK}" stroke-width="3"><circle r="20" fill="#fff"/><path d="M0-8 8-2 5 7H-5L-8-2Z" fill="${INK}"/><path d="M0-8V-19M8-2 18-6M5 7 11 16M-5 7-11 16M-8-2-18-6"/></g>`;
 const frisbee = (x, y, size) => `<g transform="translate(${x} ${y}) rotate(-14) scale(${size / 20})" stroke="${INK}" stroke-width="2.5"><ellipse rx="20" ry="8" fill="#2e8fe0"/><ellipse cy="-2" rx="12" ry="4" fill="#5fd0ee" stroke="none"/></g>`;
 
-function town(wall) {
+const skySlice = (id, from, height) => `<svg id="${id}" viewBox="0 ${from} ${SKY.width} ${height}" preserveAspectRatio="none"><image href="art/park-sky.webp" width="${SKY.width}" height="${SKY.height}"/></svg>`;
+
+const homeSky = () => skySlice("sky-gap", SKY.split - 1, 2) + skySlice("sky-low", SKY.split, SKY.height - SKY.split) + skySlice("sky-high", 0, SKY.split);
+
+const parkSky = (top) => `<image href="art/park-sky.webp" x="-106" y="${top + 14}" width="630" height="685"/>`;
+
+function town(wall, sky) {
   const top = wall - TOWN.height;
   const tile = (index) => {
     const place = index % 2 ? `translate(${(index + 1) * TOWN.width} ${top}) scale(-1 1)` : `translate(${index * TOWN.width} ${top})`;
     return `<image href="art/park-town.webp" width="${TOWN.width + 0.5}" height="${TOWN.height}" preserveAspectRatio="none" transform="${place}"/>`;
   };
   return `<rect x="-600" y="-900" width="1600" height="1600" fill="#4bbde8"/>
-    <image id="sky" href="art/park-sky.webp" x="-106" y="${top + 14}" width="630" height="685"/>
+    ${sky}
     ${[-1, 0, 1].map(tile).join("")}
     <rect x="-600" y="${wall}" width="1600" height="600" fill="#76c943"/>`;
 }
@@ -56,7 +68,7 @@ function town(wall) {
 const path = (left, right) => `<path d="M${left}L${right}Z" fill="#dcc29a"/><path d="M${left}M${right}" fill="none" stroke="${INK}" stroke-width="2.5"/>`;
 
 
-const homeScene = () => town(HOME_WALL);
+const homeScene = () => town(HOME_WALL, homeSky());
 
 const FIELDS = [
   { name: "Basket", page: "basket.html", x: 94, pill: 396, art: `
@@ -94,12 +106,40 @@ function fieldPoint({ name, page, x, pill, art }) {
     <rect x="${x - 88}" y="${pill - 176}" width="176" height="198" fill="transparent"/></a>`;
 }
 
-const parkScene = () => `${town(PARK_WALL)}
+const parkScene = () => `${town(PARK_WALL, parkSky(PARK_WALL - TOWN.height))}
   ${path("149 234Q176 300 174 400Q172 500 154 700", "236 700Q218 500 216 400Q214 300 241 234")}
   ${FIELDS.map(fieldPoint).join("")}`;
 
 const HOME_BAND = `<button id="play">Gioca</button>`;
 const PARK_BAND = `<p role="status" id="hint">Benvenuto al parco! Tocca un campo per giocare</p><a class="link" href="#">Torna alla home</a>`;
+
+function placeSlice(id, x, y, width, height) {
+  const slice = document.getElementById(id);
+  Object.entries({ x, y, width, height }).forEach(([name, value]) => slice.setAttribute(name, value));
+}
+
+function arrangeSky(scale, left, top, width) {
+  const size = Math.max(SKY.scale, width / (SKY.width - SKY.hiddenLeft));
+  const skyLeft = left - SKY.hiddenLeft * size;
+  const skyWidth = SKY.width * size;
+  const highTop = top + (bar.offsetTop + bar.offsetHeight + 8) / scale - SKY.sun * size;
+  const underSun = (highTop + SKY.sunCloud * size - top) * scale;
+  const room = stage.clientHeight - ROOFS * scale - underSun;
+  const isShort = room < stage.clientHeight * 0.2;
+  const logoTop = isShort ? bar.offsetTop : underSun;
+  const logoWidth = isShort
+    ? Math.min(stage.clientWidth - BESIDE_BUTTONS, (stage.clientHeight - 130) * LOGO_RATIO)
+    : Math.min(stage.clientWidth - 20, 420, room * LOGO_RATIO);
+  logo.style.top = `${logoTop}px`;
+  logo.firstElementChild.style.width = `${logoWidth}px`;
+  const highBottom = highTop + SKY.split * size;
+  const underLogo = Math.max(highBottom, top + (logoTop + logoWidth / LOGO_RATIO) / scale - 8);
+  const roofs = HOME_WALL - ROOFS;
+  const lowTop = underLogo + KITE_ROOM > roofs ? roofs + KITE_ROOM : underLogo;
+  placeSlice("sky-high", skyLeft, highTop, skyWidth, SKY.split * size);
+  placeSlice("sky-gap", skyLeft, highBottom - 1, skyWidth, lowTop - highBottom + 2);
+  placeSlice("sky-low", skyLeft, lowTop, skyWidth, (SKY.height - SKY.split) * size);
+}
 
 function fitScene() {
   const fitted = Math.min(stage.clientWidth / SIZE.width, stage.clientHeight / SIZE.height);
@@ -107,7 +147,7 @@ function fitScene() {
   const width = stage.clientWidth / scale;
   const height = stage.clientHeight / scale;
   scene.setAttribute("viewBox", `${(SIZE.width - width) / 2} ${SIZE.height - height} ${width} ${height}`);
-  if (!logo.hidden) document.getElementById("sky").setAttribute("y", SIZE.height - height + (logo.offsetTop + logo.offsetHeight) / scale - 25);
+  if (!logo.hidden) arrangeSky(scale, (SIZE.width - width) / 2, SIZE.height - height, width);
 }
 
 function show() {
