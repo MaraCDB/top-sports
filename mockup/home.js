@@ -10,6 +10,7 @@ const SIZE = { width: 390, height: 600 };
 const TOWN = { width: 390, height: 424 };
 const HOME_WALL = 600;
 const PATH_START = 590;
+const TALLEST_VIEW = 720;
 const PARK_WALL = 236;
 const HAPPY_RUNNER = 13;
 
@@ -47,7 +48,7 @@ function town(wall) {
     return `<image href="art/park-town.webp" width="${TOWN.width + 0.5}" height="${TOWN.height}" preserveAspectRatio="none" transform="${place}"/>`;
   };
   return `<rect x="-600" y="-900" width="1600" height="1600" fill="#4bbde8"/>
-    <image href="art/park-sky.webp" x="-106" y="${top + 14}" width="630" height="685"/>
+    <image id="sky" href="art/park-sky.webp" x="-106" y="${top + 14}" width="630" height="685"/>
     ${[-1, 0, 1].map(tile).join("")}
     <rect x="-600" y="${wall}" width="1600" height="600" fill="#76c943"/>`;
 }
@@ -101,14 +102,17 @@ const HOME_BAND = `<button id="play">Gioca</button>`;
 const PARK_BAND = `<p role="status" id="hint">Benvenuto al parco! Tocca un campo per giocare</p><a class="link" href="#">Torna alla home</a>`;
 
 function fitScene() {
-  const scale = Math.min(stage.clientWidth / SIZE.width, stage.clientHeight / SIZE.height);
+  const fitted = Math.min(stage.clientWidth / SIZE.width, stage.clientHeight / SIZE.height);
+  const scale = logo.hidden ? fitted : Math.max(fitted, stage.clientHeight / TALLEST_VIEW);
   const width = stage.clientWidth / scale;
   const height = stage.clientHeight / scale;
   scene.setAttribute("viewBox", `${(SIZE.width - width) / 2} ${SIZE.height - height} ${width} ${height}`);
+  if (!logo.hidden) document.getElementById("sky").setAttribute("y", SIZE.height - height + (logo.offsetTop + logo.offsetHeight) / scale - 25);
 }
 
 function show() {
   const isPark = location.hash === "#parco";
+  document.body.classList.toggle("is-home", !isPark);
   logo.hidden = isPark;
   lab.hidden = isPark;
   scene.innerHTML = isPark ? parkScene() : homeScene();
