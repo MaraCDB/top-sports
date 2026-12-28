@@ -13,7 +13,7 @@ const Run = (() => {
     puddle: { seconds: 0.58, height: 0 }
   };
   const BOOST = { most: 0.035, window: 0.2 };
-  const RIVAL = { swing: 0.01, swings: 3, rest: 60 };
+  const RIVAL = { headStart: 62, mostLead: 215, easing: 70, rest: 60 };
   const SURPRISE = { width: 30, height: 40 };
   const ANIMALS = ["cane", "gatto", "coniglio", "criceto", "tartaruga"];
   const ROLLING = ["basketball", "football", "watermelon", "doughnut", "paper"];
@@ -33,7 +33,7 @@ const Run = (() => {
   /**
    * Creates a race made of sections, each with its own speed, obstacles and count.
    * With `isEven` the course always has the same length, so that two times can be compared.
-   * With a `rival` ({ who, seconds }) an animal runs too, and late jumps give boosts that add up until a stumble.
+   * With a `rival` ({ who, seconds }) an animal runs too, slowing down when it is about to leave the screen, and late jumps give boosts that add up until a stumble.
    */
   function create(sections, { isEndless = false, isEven = false, rival = null } = {}, random = Math.random) {
     const nextCrossing = createCrossings(random, rival?.who);
@@ -56,7 +56,7 @@ const Run = (() => {
       obstacle.x = x;
       x += obstacle.width + obstacle.gap * stretch;
     });
-    return { speed, obstacles, finish: isEndless ? Infinity : x, next: 0, cleared: 0, x: 0, y: 0, vy: 0, time: 0, held: false, heldFor: 0, askedAt: -1, stumbledAt: -9, hits: 0, done: false, rival, boost: 0, leapSlack: Infinity, boosted: null };
+    return { speed, obstacles, finish: isEndless ? Infinity : x, next: 0, cleared: 0, x: 0, y: 0, vy: 0, time: 0, held: false, heldFor: 0, askedAt: -1, stumbledAt: -9, hits: 0, done: false, rival: rival && { ...rival, x: RIVAL.headStart }, boost: 0, leapSlack: Infinity, boosted: null };
   }
 
   const pace = (race) => (1 + race.boost) * (STUMBLE.speed + (1 - STUMBLE.speed) * Math.min(1, (race.time - race.stumbledAt) / STUMBLE.seconds));
@@ -78,14 +78,13 @@ const Run = (() => {
     race.boosted = { at: race.time, strength };
   }
 
-  /** Tells where the rival is on the course. It always finishes in its own time. */
-  function rivalX({ rival, time, finish }) {
-    const part = time / rival.seconds;
-    if (part >= 1) return finish + RIVAL.rest;
-    return finish * (part + RIVAL.swing * Math.sin(part * RIVAL.swings * Math.PI * 2));
+  function moveRival({ rival, x, finish }, dt) {
+    const ownSpeed = (finish - RIVAL.headStart) / rival.seconds;
+    const eagerness = Math.max(0, Math.min(1, (x + RIVAL.mostLead - rival.x) / RIVAL.easing));
+    rival.x = Math.min(finish + RIVAL.rest, rival.x + ownSpeed * eagerness * dt);
   }
 
-  const isFirst = ({ rival, time }) => time < rival.seconds;
+  const isFirst = ({ rival, finish }) => rival.x < finish;
 
   function leap(race) {
     race.leapSlack = slackOf(race);
@@ -129,6 +128,7 @@ const Run = (() => {
     const ahead = race.obstacles[race.next];
     if (ahead) race.speed += (ahead.speed - race.speed) * Math.min(1, PACE_EASING * dt);
     race.x += race.speed * pace(race) * dt;
+    if (race.rival) moveRival(race, dt);
     moveBody(race, dt);
     race.done = race.x >= race.finish;
     if (!ahead) return null;
@@ -150,6 +150,6 @@ const Run = (() => {
     return ahead;
   }
 
-  return { create, press, release, step, rivalX, isFirst, BOOST, STUMBLE };
+  return { create, press, release, step, isFirst, BOOST, STUMBLE };
 })();
 if (typeof module !== "undefined") module.exports = Run;
