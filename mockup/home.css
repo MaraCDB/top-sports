@@ -18,9 +18,7 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100vh; he
 .field:focus-visible .pill { stroke: #fff; stroke-width: 6; }
 .field:active .pill { fill: #ffc629; }
 .pill { fill: #fff; stroke: #23264d; stroke-width: 3; }
-.soon .pill { fill: #ffe9c2; stroke-dasharray: 7 5; }
 .name { font: 400 18px "Bagel Fat One", sans-serif; fill: #23264d; text-anchor: middle; }
-.note { font: 600 12px Lexend, sans-serif; fill: #23264d; text-anchor: middle; }
 .float { animation: float 1.8s ease-in-out infinite alternate; }
 @keyframes float { to { transform: translateY(-7px); } }
 @media (prefers-reduced-motion: reduce) { .float { animation: none; } }

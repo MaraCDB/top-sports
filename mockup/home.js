@@ -80,7 +80,7 @@ const FIELDS = [
     <ellipse cx="94" cy="492" rx="54" ry="24" fill="#8bd755" stroke="#fff" stroke-width="3"/>
     ${[[34, 476], [150, 476], [132, 528]].map(([x, y]) => `<path d="M${x - 9} ${y}V${y - 17}M${x + 9} ${y}V${y - 17}" stroke="${INK}" stroke-width="3"/><rect x="${x - 13}" y="${y - 24}" width="26" height="10" rx="2" fill="#fff" stroke="${INK}" stroke-width="2.5"/><path d="M${x - 5} ${y - 23}V${y - 15}M${x + 5} ${y - 23}V${y - 15}" stroke="#ee3b2b" stroke-width="4"/>`).join("")}
     ${runner(80, 526, 84, 8)}` },
-  { name: "Frisbee", x: 296, pill: 556, art: `
+  { name: "Frisbee", page: "frisbee.html", x: 296, pill: 556, art: `
     <ellipse cx="296" cy="492" rx="82" ry="46" fill="#a9e06a" stroke="${INK}" stroke-width="3"/>
     ${[[240, 484], [258, 515], [350, 480], [342, 513], [276, 462]].map(([x, y], index) => `<circle cx="${x}" cy="${y}" r="5" fill="${index % 2 ? "#ff8fc0" : "#fff"}" stroke="${INK}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="1.8" fill="#ffc629"/>`).join("")}
     ${pet("dog", 298, 526, 88)}
@@ -88,11 +88,8 @@ const FIELDS = [
 ];
 
 function fieldPoint({ name, page, x, pill, art }) {
-  const label = page
-    ? `<text class="name" x="${x}" y="${pill + 6}">${name}</text>`
-    : `<text class="name" x="${x}" y="${pill + 1}">${name}</text><text class="note" x="${x}" y="${pill + 14}">in arrivo</text>`;
-  const attributes = page ? `href="${page}" class="field"` : `href="#parco" class="field soon" data-soon aria-label="${name}, in arrivo"`;
-  return `<a ${attributes}>${art}
+  const label = `<text class="name" x="${x}" y="${pill + 6}">${name}</text>`;
+  return `<a href="${page}" class="field">${art}
     <path d="M${x - 9} ${pill - 17}L${x} ${pill - 29}L${x + 9} ${pill - 17}" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
     <rect class="pill" x="${x - 62}" y="${pill - 19}" width="124" height="38" rx="19"/>${label}
     <rect x="${x - 88}" y="${pill - 176}" width="176" height="198" fill="transparent"/></a>`;
@@ -122,11 +119,6 @@ function show() {
 }
 
 band.addEventListener("click", (event) => { if (event.target.id === "play") location.hash = "parco"; });
-scene.addEventListener("click", (event) => {
-  if (!event.target.closest("[data-soon]")) return;
-  event.preventDefault();
-  document.getElementById("hint").textContent = "Il cane si sta allenando: il frisbee arriva presto!";
-});
 window.addEventListener("hashchange", show);
 new ResizeObserver(fitScene).observe(stage);
 show();
