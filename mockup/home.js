@@ -5,6 +5,8 @@ const band = document.getElementById("band");
 const INK = "#23264d";
 const SIZE = { width: 390, height: 600 };
 const TOWN = { width: 390, height: 424 };
+const HOME_WALL = 400;
+const GATE_MIDDLE = 360;
 const PARK_WALL = 236;
 const LAB = "https://lab.maramelchiori.it/";
 const HAPPY_RUNNER = 13;
@@ -50,14 +52,33 @@ function town(wall) {
 
 const path = (left, right) => `<path d="M${left}L${right}Z" fill="#dcc29a"/><path d="M${left}M${right}" fill="none" stroke="${INK}" stroke-width="2.5"/>`;
 
-const homeScene = () => `${town(TOWN.height)}
-  ${path("149 422Q132 500 60 640", "330 640Q262 500 241 422")}
-  <image href="art/keeper-ready.svg" x="222" y="372" width="150" height="172"/>
-  ${runner(118, 540, 178)}
-  ${pet("dog", 205, 574, 122)}
-  <g class="float">${frisbee(205, 440, 26)}</g>
-  ${pet("cat", 326, 586, 92)}
-  ${basketball(50, 566, 21)}${football(262, 580, 17)}`;
+const pillar = (x) => `<g stroke="${INK}" stroke-width="3" stroke-linejoin="round">
+  <rect x="${x - 13}" y="300" width="26" height="114" fill="#e9d3b4"/>
+  <path d="M${x - 13} 326H${x + 13}M${x - 13} 352H${x + 13}M${x - 13} 378H${x + 13}M${x} 326V352M${x - 4} 300V326M${x - 4} 352V378M${x + 3} 378V404" stroke="#b8956b" stroke-width="2"/>
+  <rect x="${x - 13}" y="300" width="26" height="114" fill="none"/>
+  <rect x="${x - 18}" y="404" width="36" height="13" rx="3" fill="#cfb08a"/><rect x="${x - 18}" y="290" width="36" height="12" rx="3" fill="#cfb08a"/></g>`;
+
+const GATE_LEAF = `<path d="M0 314Q14 304 32 318V398L0 408Z" fill="#ffffff30"/>
+  <path d="M0 314Q14 304 32 318V398L0 408ZM8 310V405M16 309V403M24 312V401M0 336L32 336M0 388L32 382" fill="none" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M0 314Q14 304 32 318V398L0 408ZM8 310V405M16 309V403M24 312V401M0 336L32 336M0 388L32 382" fill="none" stroke="#2fa866" stroke-width="3" stroke-linejoin="round"/>`;
+
+const gate = () => `<g transform="translate(150 0)"><g class="leaf">${GATE_LEAF}</g></g>
+  <g transform="translate(240 0) scale(-1 1)"><g class="leaf">${GATE_LEAF}</g></g>
+  ${pillar(137)}${pillar(253)}
+  <path d="M137 290Q195 226 253 290" fill="none" stroke="${INK}" stroke-width="13"/><path d="M137 290Q195 226 253 290" fill="none" stroke="#2fa866" stroke-width="7"/>
+  <rect x="140" y="244" width="110" height="38" rx="12" fill="#ffc629" stroke="${INK}" stroke-width="3"/>
+  <text class="gate-name" x="195" y="271">Parco</text>`;
+
+const bush = (x, y, size) => `<g transform="translate(${x} ${y}) scale(${size})"><path d="M-34 0Q-48-20-28-28Q-24-48-2-42Q20-50 27-29Q48-22 35 0Z" fill="#4fae3a" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M-16-22Q-10-30-2-26M10-14Q17-22 24-16" fill="none" stroke="#8bd755" stroke-width="4" stroke-linecap="round"/></g>`;
+const tuft = ([x, y]) => `<path d="M${x} ${y}l3-10 4 8 5-11 1 13" fill="none" stroke="#3b8a2c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+const daisy = ([x, y], index) => `<circle cx="${x}" cy="${y}" r="5.5" fill="${index % 2 ? "#ff8fc0" : "#fff"}" stroke="${INK}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="2" fill="#ffc629"/>`;
+
+const homeScene = () => `${town(HOME_WALL)}
+  ${path("150 399V412C148 446 84 450 104 494C126 540 66 568 34 720", "340 720C306 590 262 556 222 494C194 452 240 446 240 412V399")}
+  ${gate()}
+  ${bush(92, 424, 0.95)}${bush(300, 424, 1.05)}${bush(-60, 430, 1.3)}${bush(450, 430, 1.3)}
+  ${[[40, 470], [290, 480], [350, 545], [24, 552], [-50, 520], [440, 520]].map(tuft).join("")}
+  ${[[58, 508], [262, 458], [330, 500], [366, 468], [18, 452], [38, 584], [-80, 480], [470, 480]].map(daisy).join("")}`;
 
 const FIELDS = [
   { name: "Basket", page: "basket.html", x: 94, pill: 396, art: `
@@ -118,7 +139,20 @@ function show() {
   fitScene();
 }
 
-band.addEventListener("click", (event) => { if (event.target.id === "play") location.hash = "parco"; });
+async function enterPark() {
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const { y, height } = scene.viewBox.baseVal;
+    scene.style.transformOrigin = `50% ${(GATE_MIDDLE - y) / height * 100}%`;
+    await scene.animate({ transform: ["scale(1)", "scale(4)"] }, { duration: 650, easing: "ease-in" }).finished;
+  }
+  location.hash = "parco";
+}
+
+band.addEventListener("click", (event) => {
+  if (event.target.id !== "play") return;
+  event.target.disabled = true;
+  enterPark();
+});
 window.addEventListener("hashchange", show);
 new ResizeObserver(fitScene).observe(stage);
 show();

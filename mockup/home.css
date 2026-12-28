@@ -20,5 +20,8 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100vh; he
 .pill { fill: #fff; stroke: #23264d; stroke-width: 3; }
 .name { font: 400 18px "Bagel Fat One", sans-serif; fill: #23264d; text-anchor: middle; }
 .float { animation: float 1.8s ease-in-out infinite alternate; }
+.gate-name { font: 400 25px "Bagel Fat One", sans-serif; fill: #23264d; text-anchor: middle; }
+.leaf { animation: leaf 2.4s ease-in-out infinite alternate; }
+@keyframes leaf { from { transform: scaleX(1); } to { transform: scaleX(.6); } }
 @keyframes float { to { transform: translateY(-7px); } }
-@media (prefers-reduced-motion: reduce) { .float { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .leaf, .float { animation: none; } }
