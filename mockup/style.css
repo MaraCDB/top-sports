@@ -5,6 +5,8 @@ html, body { margin: 0; height: 100%; background: #23264d; }
 main { position: relative; display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: 520px; margin: 0 auto; overflow: hidden; color: #23264d; font: 600 15px/1.2 Lexend, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 canvas { flex: 1; min-height: 0; width: 100%; display: block; touch-action: none; cursor: pointer; outline: none; }
 canvas:focus-visible { box-shadow: inset 0 0 0 4px #fff; }
+.to-park { position: absolute; z-index: 1; top: max(10px, env(safe-area-inset-top)); left: 10px; display: flex; align-items: center; min-height: 46px; padding: 0 16px; color: #23264d; font-size: 17px; text-decoration: none; background: #fff; border-radius: 16px; box-shadow: 0 4px 0 #23264d40; }
+.to-park:focus-visible { outline: 3px solid #23264d; outline-offset: 2px; }
 #options { display: grid; gap: 6px; padding: 8px 8px max(8px, env(safe-area-inset-bottom)); background: #23264d; }
 .row { display: flex; gap: 6px; }
 .row button { flex: 1; min-height: 46px; padding: 4px 6px; color: #23264d; font: 600 14px/1.15 Lexend, sans-serif; background: #ffe9c2; border: 3px solid transparent; border-radius: 12px; cursor: pointer; touch-action: manipulation; }

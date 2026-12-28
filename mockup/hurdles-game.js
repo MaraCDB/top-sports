@@ -16,6 +16,7 @@ const HITS = {
   tyres: "Patatrac! Per le gomme tieni premuto",
   puddle: "Splash! Per le pozzanghere tieni premuto"
 };
+const messageFor = (hit) => (hit.kind === "surprise" ? Surprises.MESSAGES[hit.who] : HITS[hit.kind]);
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const loadPicture = (source) => Object.assign(new Image(), { src: source });
@@ -59,7 +60,7 @@ function release() { Run.release(race); }
 function update(dt) {
   if (phase !== "running") return;
   const hit = Run.step(race, dt);
-  if (hit) say(HITS[hit.kind]);
+  if (hit) say(messageFor(hit));
   if (!race.done) return;
   phase = "finished";
   finishedAt = performance.now();
@@ -103,6 +104,11 @@ const DRAWINGS = {
 };
 
 function drawObstacle(obstacle, screenX) {
+  if (obstacle.kind === "surprise") {
+    const sinceHit = obstacle.hitAt === null ? null : race.time - obstacle.hitAt;
+    Surprises.drawCrossing(pen, obstacle, { distance: screenX + obstacle.width / 2 - RUNNER.x, runnerX: RUNNER.x, feet: GROUND.feet, time: race.time, sinceHit });
+    return;
+  }
   const fallen = obstacle.hitAt === null ? 0 : Math.min(1, (race.time - obstacle.hitAt) / 0.3);
   if (obstacle.kind === "puddle") {
     const middle = screenX + obstacle.width / 2;
@@ -194,6 +200,8 @@ function drawRunner() {
   pen.drawImage(runnerSheet, currentFrame() * cellWidth, 0, cellWidth, cellHeight, RUNNER.x - centre * scale, GROUND.feet - race.y - sole * scale, cellWidth * scale, cellHeight * scale);
 }
 
+const hasPassed = (obstacle, screenX) => obstacle.kind === "surprise" && screenX + obstacle.width < RUNNER.x;
+
 function draw() {
   const width = view.width / view.scale;
   const height = view.height / view.scale;
@@ -201,13 +209,16 @@ function draw() {
   pen.setTransform(view.scale, 0, 0, view.scale, 0, (height - 634) * view.scale);
   drawScenery(width, top);
   drawTrack(width, 634);
+  if (!calm.matches && phase === "running") Surprises.drawFlyer(pen, race.time, width);
   const toScreen = (x) => x - race.x + RUNNER.x;
   if (toScreen(race.finish) < width + 20) drawFlag(toScreen(race.finish));
-  race.obstacles.forEach((obstacle) => {
+  const drawNear = (isPassed) => race.obstacles.forEach((obstacle) => {
     const screenX = toScreen(obstacle.x);
-    if (screenX < width + 20 && screenX + obstacle.width > -90) drawObstacle(obstacle, screenX);
+    if (screenX < width + 20 && screenX + obstacle.width > -90 && isPassed === hasPassed(obstacle, screenX)) drawObstacle(obstacle, screenX);
   });
+  drawNear(false);
   drawRunner();
+  drawNear(true);
   drawSplash();
 }
 

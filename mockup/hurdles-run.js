@@ -11,14 +11,28 @@ const Run = (() => {
     tyres: { width: 40, height: 74 },
     puddle: { seconds: 0.58, height: 0 }
   };
+  const SURPRISE = { width: 30, height: 40, turns: [5, 9, 12] };
+  const ANIMALS = ["cane", "gatto", "coniglio", "criceto", "tartaruga"];
+  const ROLLING = ["basketball", "football", "watermelon", "doughnut", "paper"];
   const OPENING = ["cone", "hurdle", "puddle", "tyres"];
 
   /** Creates a race. `speed` is in pixels per second, `random` returns numbers from 0 to 1. */
   function create(speed, random = Math.random) {
     const names = Object.keys(KINDS);
+    const draw = (list) => list.splice(Math.floor(random() * list.length), 1)[0];
+    const waiting = [[...ANIMALS], [...ROLLING]];
+    if (random() < 0.5) waiting.reverse();
     const obstacles = [];
     let x = speed * 2.4;
     for (let index = 0; index < COUNT; index += 1) {
+      const turn = SURPRISE.turns.indexOf(index);
+      if (turn >= 0) {
+        const { width, height } = SURPRISE;
+        obstacles.push({ kind: "surprise", who: draw(waiting[turn % 2]), rolls: false, x, width, height, hitAt: null });
+        obstacles[index].rolls = ROLLING.includes(obstacles[index].who);
+        x += width + GAP.least + random() * GAP.extra;
+        continue;
+      }
       const previous = obstacles[index - 1];
       const choices = names.filter((name) => name !== previous?.kind);
       const kind = OPENING[index] ?? choices[Math.floor(random() * choices.length)];
