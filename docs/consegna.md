@@ -153,7 +153,7 @@ Riferimenti da leggere e **non modificare**: `../fiori` (struttura, cornici, mod
 - `localStorage` con chiave propria e versione.
 - Modalità incorporata: `postMessage` con prefisso proprio, versione 1 (ready, open, state, key, pause, close, error). Se incorporato, niente `localStorage` e il suono lo decide la città.
 - `integrazione/` si scrive per ultima. L'ingresso dentro Top Pop Ville **non è approvato**.
-- Scaffale: l'ordine del Lab prevede già questo gioco all'ultimo posto con lo slug `sport`. Finché il repo si chiama `sport` non serve toccare `contabo-publisher`.
+- Scaffale: l'ordine del Lab prevede già questo gioco all'ultimo posto con lo slug `top-sports`. Finché il repo si chiama `top-sports` non serve toccare `contabo-publisher`.
 
 Vincoli, parole di Mara:
 

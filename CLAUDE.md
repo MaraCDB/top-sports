@@ -8,4 +8,4 @@ Read `docs/consegna.md` before any work: decisions, rejected ideas, what is miss
 - Never modify `../top-pop`, `../fiori`, `../top-pet`. Reading them is fine.
 - Never use or stop ports 4173, 4178, 5196, 5197, 5199. The mockup uses 5210: `node mockup/serve.mjs`.
 - Ask before making the repo public, publishing or updating the server.
-- Specs go in `docs/superpowers/specs/`, plans in `docs/superpowers/plans/`. Board: Codepress Workspace project `SPO`, in English. Archivist project `sport`.
+- Specs go in `docs/superpowers/specs/`, plans in `docs/superpowers/plans/`. Board: Codepress Workspace project `SPO`, in English. Archivist project `sport` (the old repo name, kept on purpose).
