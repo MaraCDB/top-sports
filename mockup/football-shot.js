@@ -19,10 +19,10 @@ const Kick = (() => {
     return KEEPER.z / (4.2 + force * 6.8);
   }
 
-  function judge(ball, keeperX) {
+  function judge(ball, keeperX, keeperLift) {
     const side = Math.abs(ball.x);
     const reach = BALL * 0.8;
-    if (Math.abs(ball.x - keeperX) < KEEPER.half + reach && ball.y < KEEPER.height + reach) return "saved";
+    if (Math.abs(ball.x - keeperX) < KEEPER.half + reach && ball.y < KEEPER.height + keeperLift + reach) return "saved";
     const frame = BALL * 0.6 + GOAL.post;
     if (Math.abs(side - GOAL.half) < frame && ball.y < GOAL.height + frame) return "post";
     if (Math.abs(ball.y - GOAL.height) < frame && side < GOAL.half) return "bar";
@@ -31,7 +31,7 @@ const Kick = (() => {
   }
 
   /** Moves the ball by one short time step and returns the outcome at the moment it is decided. */
-  function step(ball, keeperX, dt) {
+  function step(ball, keeperX, dt, keeperLift = 0) {
     ball.vy -= GRAVITY * dt;
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
@@ -49,7 +49,7 @@ const Kick = (() => {
       ball.vx *= 0.2;
     }
     if (ball.result || ball.z < KEEPER.z) return null;
-    ball.result = judge(ball, keeperX);
+    ball.result = judge(ball, keeperX, keeperLift);
     if (["saved", "post", "bar"].includes(ball.result)) {
       ball.z = KEEPER.z - 0.05;
       ball.vz *= -0.45;

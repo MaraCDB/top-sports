@@ -1,0 +1,1 @@
+document.getElementById("modes").innerHTML = Sport.modes.map(({ mode, name, rule, pose, color, badge }) => `<a href="${Sport.page}?mode=${mode}" style="background: ${color}"><span class="picture"><img src="${Sport.picture(pose)}" alt=""></span><span class="words"><b>${name}</b><span>${rule}</span></span><i aria-hidden="true">${badge}</i></a>`).join("");

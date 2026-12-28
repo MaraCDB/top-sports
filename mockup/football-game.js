@@ -9,9 +9,10 @@ const CAMERA = { y: 3.3, z: -8.2, horizon: 0.4 };
 const HAND_SIDE = 1.45;
 const GOAL_AREA = { half: 2.8, front: 4.4 };
 const KEEPER_SIDE = 1.75;
-const PACES = { still: 0, slow: 0.8, medium: 1.2, fast: 1.7 };
-const totals = { made: 0, tries: 0 };
-const HINT = "Sposta la palla, tieni premuto e rilascia: tira dritto!";
+const SETTLING = 0.8;
+const PAUSE = { stages: 0.75, balls: 0.75, minutes: 0.4 };
+const asked = new URLSearchParams(location.search).get("mode");
+const mode = Match.MODES.includes(asked) ? asked : "stages";
 const OUTCOMES = {
   goal: "Gol!",
   saved: "Parato! Tira dove il portiere non c'è",
@@ -27,7 +28,8 @@ const SCENE = { ratio: 757 / 1300, baseline: 900 / 1300 };
 const scenery = loadPicture("art/pitch.webp");
 const keeperPictures = { ready: loadPicture("art/keeper-ready.svg"), save: loadPicture("art/keeper-save.svg") };
 
-let pace = "still";
+let match = Match.create(mode, { stage: Math.min(Scoreboard.read().stage, Match.STAGES.length - 1) });
+let motion = { ...Match.motion(match) };
 let phase = "ready";
 let turn = 0;
 let charge = 0;
@@ -35,6 +37,8 @@ let ball = null;
 let flight = 0;
 let handX = 0;
 let keeperX = 0;
+let keeperLift = 0;
+let dive = 0;
 let netSwing = 0;
 let view = { width: 390, height: 634, scale: 1 };
 
@@ -49,14 +53,55 @@ function followPointer(event) {
   handX = clamp((x * -CAMERA.z) / (850 * view.scale), -HAND_SIDE, HAND_SIDE);
 }
 
-function showScore() {
-  document.getElementById("made").textContent = totals.made;
-  document.getElementById("tries").textContent = totals.tries;
+function moveKeeper(dt) {
+  const goal = Match.motion(match);
+  ["range", "trick", "pace", "reflex", "leap"].forEach((name) => { motion[name] += (goal[name] - motion[name]) * SETTLING * dt; });
+  turn += motion.pace * dt;
+  const sway = Math.sin(turn) * (1 - 0.4 * motion.trick) + Math.sin(turn * 2.6) * 0.4 * motion.trick;
+  const place = sway * KEEPER_SIDE * motion.range;
+  const isWatching = phase === "flying" && !ball.result;
+  if (isWatching) {
+    const gap = ball.x + (ball.vx * (Kick.KEEPER.z - ball.z)) / Math.max(ball.vz, 1) - place - dive;
+    dive += clamp(gap, -motion.reflex * dt, motion.reflex * dt);
+  } else if (phase !== "flying") dive -= dive * Math.min(1, 5 * dt);
+  const lift = phase === "flying" && ball.y > Kick.KEEPER.height ? motion.leap : 0;
+  keeperLift += clamp(lift - keeperLift, -3 * dt, 3 * dt);
+  keeperX = clamp(place + dive, -KEEPER_SIDE - 0.3, KEEPER_SIDE + 0.3);
+}
+
+function startMatch(settings) {
+  match = Match.create(mode, settings);
+  phase = "ready";
+  say(Match.motion(match).hint);
+  court.focus({ preventScroll: true });
+}
+
+function chooseDifficulty() {
+  phase = "over";
+  Scoreboard.askDifficulty(mode, (difficulty) => startMatch({ difficulty }));
+}
+
+function chooseStart() {
+  if (match.stage === 0) {
+    startMatch();
+    return;
+  }
+  phase = "over";
+  Scoreboard.askResume(match.stage, (stage) => startMatch({ stage }));
+}
+
+function endMatch() {
+  phase = "over";
+  const { difficulty } = match;
+  const stage = Match.isLastStage(match) ? 0 : match.stage + 1;
+  if (mode === "stages") Scoreboard.save({ stage });
+  Scoreboard.finish(match, { onAgain: () => startMatch(mode === "stages" ? { stage } : { difficulty }), onDifficulty: chooseDifficulty });
 }
 
 function press() {
-  if (phase !== "ready") return;
+  if (phase !== "ready" || Match.isOver(match)) return;
   phase = "charging";
+  match.isRunning = true;
   charge = 0;
   say("");
 }
@@ -69,8 +114,6 @@ function release() {
     return;
   }
   ball = Kick.launch(force(), handX, aimAhead());
-  totals.tries += 1;
-  showScore();
   flight = 0;
   phase = "flying";
 }
@@ -79,29 +122,26 @@ function cancelPress() {
   if (phase === "charging") phase = "ready";
 }
 
+function settle(outcome) {
+  ball.result = outcome;
+  ball.decidedAt = flight;
+  say(OUTCOMES[outcome]);
+  Match.count(match, outcome === "goal");
+  if (outcome === "goal") netSwing = 1;
+}
+
 function update(dt) {
-  turn += dt * PACES[pace];
-  keeperX = Math.sin(turn) * KEEPER_SIDE;
+  moveKeeper(dt);
+  Match.tick(match, dt);
+  if (Match.isOver(match) && (phase === "ready" || phase === "charging")) endMatch();
   if (phase === "charging") charge += dt;
   netSwing = Math.max(0, netSwing - dt * 1.6);
   if (phase !== "flying") return;
   flight += dt;
-  const outcome = Kick.step(ball, keeperX, dt * BALL_PACE);
-  if (outcome) {
-    ball.decidedAt = flight;
-    say(OUTCOMES[outcome]);
-    if (outcome === "goal") {
-      totals.made += 1;
-      netSwing = 1;
-      showScore();
-    }
-  }
-  if (!ball.result && flight > 2.2) {
-    ball.result = "weak";
-    ball.decidedAt = flight;
-    say(OUTCOMES.weak);
-  }
-  if (!ball.result || flight - ball.decidedAt < 0.75) return;
+  const outcome = Kick.step(ball, keeperX, dt * BALL_PACE, keeperLift);
+  if (outcome) settle(outcome);
+  if (!ball.result && flight > 2.2) settle("weak");
+  if (!ball.result || flight - ball.decidedAt < PAUSE[mode]) return;
   ball = null;
   phase = "ready";
 }
@@ -169,13 +209,12 @@ function drawKeeper() {
   const { x, y, size } = project(keeperX, 0, z);
   const picture = ball?.result === "saved" ? keeperPictures.save : keeperPictures.ready;
   const unit = (height * size) / 187;
-  const isMoving = PACES[pace] > 0;
-  const step = isMoving ? Math.sin(turn * 9) : 0;
+  const step = Math.sin(turn * 9) * motion.range;
   pen.fillStyle = "#23264d40";
   pen.beginPath(); pen.ellipse(x, y, 0.5 * size, 0.09 * size, 0, 0, 7); pen.fill();
   if (!picture.complete) return;
   pen.save();
-  pen.translate(x, y - Math.abs(step) * 0.06 * size);
+  pen.translate(x, y - (Math.abs(step) * 0.06 + keeperLift) * size);
   pen.rotate(step * 0.05);
   pen.drawImage(picture, -90 * unit, -208 * unit, 180 * unit, 214 * unit);
   pen.restore();
@@ -251,21 +290,6 @@ function fitCanvas() {
   draw();
 }
 
-const paceButtons = document.querySelectorAll("#keeper-pace button");
-function showPace() {
-  paceButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.value === pace)));
-}
-
-paceButtons.forEach((button) => button.addEventListener("click", () => {
-  pace = button.dataset.value;
-  phase = "ready";
-  ball = null;
-  turn = 0;
-  say(HINT);
-  showPace();
-  court.focus({ preventScroll: true });
-}));
-
 court.addEventListener("pointerdown", (event) => {
   if (!event.isPrimary || event.button !== 0) return;
   court.setPointerCapture(event.pointerId);
@@ -291,11 +315,11 @@ function frame(now) {
   owed += Math.min((now - last) / 1000, 0.1);
   last = now;
   for (; owed >= STEP; owed -= STEP) update(STEP);
+  Scoreboard.show(match);
   draw();
   requestAnimationFrame(frame);
 }
 fitCanvas();
-showPace();
-showScore();
-say(HINT);
+if (mode === "stages") chooseStart();
+else chooseDifficulty();
 requestAnimationFrame(frame);

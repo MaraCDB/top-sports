@@ -1,17 +1,5 @@
-const Match = (() => {
-  const STAGES = [
-    { side: 0, lift: 0, pace: 0.55, name: "Canestro fermo", hint: "Metti la palla sotto il canestro, tieni premuto e rilascia!" },
-    { side: 0, lift: 1, pace: 0.55, name: "Su e giù", hint: "Canestro più alto, un po' più di forza" },
-    { side: 1, lift: 0, pace: 0.55, name: "Destra e sinistra", hint: "Metti la palla un po' avanti: il canestro arriva" },
-    { side: 1, lift: 0, pace: 0.75, name: "Più svelto", hint: "Corre di più: metti la palla più avanti" },
-    { side: 1, lift: 1, pace: 0.75, name: "Va dappertutto", hint: "Guarda dove va e se è alto o basso" },
-    { side: 1, lift: 1, pace: 1, name: "Canestro scatenato", hint: "Occhio, non sta fermo un attimo!" }
-  ];
-  const DIFFICULTIES = [
-    { id: "easy", name: "Facile", steps: [0, 0, 1, 1, 2] },
-    { id: "medium", name: "Medio", steps: [2, 2, 3, 3, 4] },
-    { id: "hard", name: "Difficile", steps: [3, 4, 4, 5, 5] }
-  ];
+/** Builds the rules of the three ways to play, for a sport with its own stages and difficulties. */
+const createMatchRules = ({ stages: STAGES, difficulties: DIFFICULTIES }) => {
   const GOAL = 5;
   const BALLS = 10;
   const SECONDS = 120;
@@ -21,7 +9,7 @@ const Match = (() => {
 
   const progress = ({ mode, shots, seconds }) => (mode === "balls" ? shots.length / BALLS : 1 - seconds / SECONDS);
 
-  /** The way the hoop moves at this point of the match. */
+  /** The way the hoop or the keeper moves at this point of the match. */
   function motion(match) {
     const { steps } = match.difficulty;
     return STAGES[match.mode === "stages" ? match.stage : steps[Math.min(steps.length - 1, Math.floor(progress(match) * steps.length))]];
@@ -42,4 +30,4 @@ const Match = (() => {
   const isLastStage = ({ stage }) => stage === STAGES.length - 1;
 
   return { BALLS, DIFFICULTIES, GOAL, MODES, STAGES, count, create, isLastStage, isOver, motion, tick };
-})();
+};

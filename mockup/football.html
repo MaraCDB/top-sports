@@ -3,25 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Prova del calcio (mockup)</title>
+<title>Calcio (mockup)</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="basket.css">
 </head>
 <body>
 <main>
-  <a class="to-park" href="./#parco">‹ Parco</a>
+  <a class="to-park" href="football-modes.html">‹ Modi</a>
+  <div id="counter" role="img"></div>
   <canvas id="court" tabindex="0" aria-label="Porta: tieni premuto e rilascia per tirare"></canvas>
-  <section id="options" aria-label="Opzioni della prova">
-    <div id="status"><p id="message" role="status"></p><div id="score">Gol <b id="made">0</b> su <b id="tries">0</b></div></div>
-    <div class="row" id="keeper-pace" role="group" aria-label="Portiere">
-      <button data-value="still">Portiere fermo</button>
-      <button data-value="slow">Piano</button>
-      <button data-value="medium">Medio</button>
-      <button data-value="fast">Veloce</button>
+  <section id="options" aria-label="Suggerimento">
+    <div id="status"><p id="message" role="status"></p></div>
+  </section>
+  <section id="ending" role="dialog" aria-labelledby="title" aria-describedby="detail" tabindex="-1" hidden>
+    <div id="card">
+      <img id="picture" alt="">
+      <div><h1 id="title"></h1><p id="detail"></p></div>
+      <div id="choices"></div>
     </div>
   </section>
 </main>
 <script src="football-shot.js"></script>
+<script src="sports.js"></script>
+<script src="match.js"></script>
+<script src="football-rules.js"></script>
+<script src="scoreboard.js"></script>
 <script src="football-game.js"></script>
 </body>
 </html>

@@ -1,8 +1,6 @@
 const Scoreboard = (() => {
-  const KEY = "lab-sport-mockup-basket";
   const VERSION = 1;
   const FRESH = { version: VERSION, stage: 0 };
-  const BALL = `<svg viewBox="-11 -11 22 22" aria-hidden="true"><circle r="9.5" fill="#ff8a1f" stroke="#23264d" stroke-width="2.5"/><path d="M-9 0H9M0-9V9M-6-7Q-1 0-6 7M6-7Q1 0 6 7" fill="none" stroke="#23264d" stroke-width="1.5"/></svg>`;
   const MISS = `<svg viewBox="-11 -11 22 22" aria-hidden="true"><path d="M-5-5L5 5M5-5L-5 5" stroke="#23264d" stroke-width="4" stroke-linecap="round"/></svg>`;
   const EMPTY = `<svg viewBox="-11 -11 22 22" aria-hidden="true"><circle r="9" fill="none" stroke="#23264d80" stroke-width="2.5" stroke-dasharray="4 3"/></svg>`;
   const counter = document.getElementById("counter");
@@ -13,7 +11,7 @@ const Scoreboard = (() => {
 
   function read() {
     try {
-      const saved = JSON.parse(localStorage.getItem(KEY));
+      const saved = JSON.parse(localStorage.getItem(Sport.key));
       return saved?.version === VERSION ? { ...FRESH, ...saved } : { ...FRESH };
     } catch {
       return { ...FRESH };
@@ -22,20 +20,19 @@ const Scoreboard = (() => {
 
   function save(changes) {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ ...read(), ...changes }));
+      localStorage.setItem(Sport.key, JSON.stringify({ ...read(), ...changes }));
     } catch {
       return;
     }
   }
 
-  const baskets = (made) => `${made} ${made === 1 ? "canestro" : "canestri"}`;
   const clock = (seconds) => { const left = Math.ceil(seconds); return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; };
-  const slots = (marks, total) => Array.from({ length: total }, (_, index) => (index < marks.length ? (marks[index] ? BALL : MISS) : EMPTY)).join("");
+  const slots = (marks, total) => Array.from({ length: total }, (_, index) => (index < marks.length ? (marks[index] ? Sport.mark : MISS) : EMPTY)).join("");
 
   const COUNTERS = {
-    stages: ({ stage, made }) => ({ label: `Livello ${stage + 1}, ${baskets(made)} su ${Match.GOAL}`, html: `<b>Livello ${stage + 1}</b><span class="slots">${slots(Array(made).fill(true), Match.GOAL)}</span>` }),
-    balls: ({ shots, made }) => ({ label: `${baskets(made)}, palloni rimasti ${Match.BALLS - shots.length}`, html: `<span class="slots">${slots(shots, Match.BALLS)}</span>` }),
-    minutes: ({ seconds, made }) => ({ label: `${baskets(made)}, tempo ${clock(seconds)}`, html: `<b class="time">${clock(seconds)}</b><span class="slots">${BALL}</span><b>${made}</b>` })
+    stages: ({ stage, made }) => ({ label: `Livello ${stage + 1}, ${Sport.count(made)} su ${Match.GOAL}`, html: `<b>Livello ${stage + 1}</b><span class="slots">${slots(Array(made).fill(true), Match.GOAL)}</span>` }),
+    balls: ({ shots, made }) => ({ label: `${Sport.count(made)}, ${Sport.left} ${Match.BALLS - shots.length}`, html: `<span class="slots">${slots(shots, Match.BALLS)}</span>` }),
+    minutes: ({ seconds, made }) => ({ label: `${Sport.count(made)}, tempo ${clock(seconds)}`, html: `<b class="time">${clock(seconds)}</b><span class="slots">${Sport.mark}</span><b>${made}</b>` })
   };
 
   /** Shows the counter at the top, touching the page only when it changes. */
@@ -48,7 +45,7 @@ const Scoreboard = (() => {
   }
 
   function describeStage(match) {
-    if (Match.isLastStage(match)) return { pose: "spin", title: "Tutti i livelli fatti!", detail: "Hai domato anche il canestro scatenato", button: "Ricomincia" };
+    if (Match.isLastStage(match)) return { pose: "spin", title: "Tutti i livelli fatti!", detail: Sport.allStagesDone, button: "Ricomincia" };
     return { pose: "win", title: `Livello ${match.stage + 1} superato!`, detail: `Adesso: ${Match.STAGES[match.stage + 1].name}`, button: "Avanti" };
   }
 
@@ -59,14 +56,14 @@ const Scoreboard = (() => {
     const best = bestOf(mode, difficulty);
     const isRecord = made > best;
     if (isRecord) save({ [recordKey(mode, difficulty)]: made });
-    const title = mode === "balls" ? `${made} su ${Match.BALLS}` : baskets(made);
+    const title = mode === "balls" ? `${made} su ${Match.BALLS}` : Sport.count(made);
     if (isRecord) return { pose: "win", title, detail: best ? `Nuovo record! Prima era ${best}` : "Ecco il tuo primo record!", button: "Ancora" };
-    if (made === 0) return { pose: "shock", title, detail: "Che palla dispettosa! Ci riprovi?", button: "Ancora" };
+    if (made === 0) return { pose: "shock", title, detail: Sport.noneMade, button: "Ancora" };
     return { pose: "spin", title, detail: made === best ? `Come il tuo record: ${best}` : `Il tuo record è ${best}`, button: "Ancora" };
   }
 
   function open({ pose, title, detail, actions }) {
-    picture.src = Player.url(pose);
+    picture.src = Sport.picture(pose);
     document.getElementById("title").textContent = title;
     document.getElementById("detail").textContent = detail;
     choices.replaceChildren(...actions.map(({ label, note = "", run }) => {
@@ -80,15 +77,15 @@ const Scoreboard = (() => {
     ending.focus({ preventScroll: true });
   }
 
-  const leave = () => { location.href = "basket-modes.html"; };
+  const leave = () => { location.href = Sport.modesPage; };
 
-  /** Asks how lively the hoop should be, showing the record of each choice. */
+  /** Asks how hard the match should be, showing the record of each choice. */
   function askDifficulty(mode, onChoice) {
     const actions = Match.DIFFICULTIES.map((difficulty) => {
       const best = bestOf(mode, difficulty);
       return { label: difficulty.name, note: best ? `Record ${best}` : "", run: () => onChoice(difficulty) };
     });
-    open({ pose: "hold", title: "Quanto difficile?", detail: "Più è difficile, più il canestro si muove", actions });
+    open({ pose: "hold", title: "Quanto difficile?", detail: Sport.difficultyHint, actions });
   }
 
   /** Asks whether to go on from the level reached or start again from the first. */
