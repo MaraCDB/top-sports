@@ -16,6 +16,8 @@ const ROOFS = 245;
 const KITE_ROOM = 60;
 const LOGO_RATIO = 978 / 530;
 const BESIDE_BUTTONS = 300;
+const PLAY_ROOM = 84;
+const CLOUD_OVERLAP = 14;
 const SKY = { width: 757, height: 824, sun: 40, sunCloud: 190, split: 212, hiddenLeft: 120, scale: 630 / 757 };
 const PARK_WALL = 236;
 const HAPPY_RUNNER = 13;
@@ -123,17 +125,20 @@ function arrangeSky(scale, left, top, width) {
   const skyLeft = left - SKY.hiddenLeft * size;
   const skyWidth = SKY.width * size;
   const highTop = top + (bar.offsetTop + bar.offsetHeight + 8) / scale - SKY.sun * size;
-  const underSun = (highTop + SKY.sunCloud * size - top) * scale;
-  const room = stage.clientHeight - ROOFS * scale - underSun;
-  const isShort = room < stage.clientHeight * 0.2;
+  const underSun = (highTop + SKY.sunCloud * size - top) * scale - CLOUD_OVERLAP;
+  const roofLine = stage.clientHeight - ROOFS * scale;
+  const room = roofLine - underSun - PLAY_ROOM;
+  const isShort = room < stage.clientHeight * 0.15;
   const logoTop = isShort ? bar.offsetTop : underSun;
   const logoWidth = isShort
     ? Math.min(stage.clientWidth - BESIDE_BUTTONS, (stage.clientHeight - 130) * LOGO_RATIO)
     : Math.min(stage.clientWidth - 20, 420, room * LOGO_RATIO);
   logo.style.top = `${logoTop}px`;
   logo.firstElementChild.style.width = `${logoWidth}px`;
+  const logoBottom = logoTop + logoWidth / LOGO_RATIO;
+  band.style.top = `${(logoBottom + roofLine - band.offsetHeight) / 2}px`;
   const highBottom = highTop + SKY.split * size;
-  const underLogo = Math.max(highBottom, top + (logoTop + logoWidth / LOGO_RATIO) / scale - 8);
+  const underLogo = Math.max(highBottom, top + logoBottom / scale - 8);
   const roofs = HOME_WALL - ROOFS;
   const lowTop = underLogo + KITE_ROOM > roofs ? roofs + KITE_ROOM : underLogo;
   placeSlice("sky-high", skyLeft, highTop, skyWidth, SKY.split * size);
@@ -158,6 +163,7 @@ function show() {
   scene.innerHTML = isPark ? parkScene() : homeScene();
   scene.toggleAttribute("inert", !isPark);
   band.innerHTML = isPark ? PARK_BAND : HOME_BAND;
+  band.style.top = "";
   fitScene();
 }
 
