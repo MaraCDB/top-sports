@@ -1,5 +1,5 @@
 const MODES = [
-  { mode: "stages", name: "A livelli", rule: "Fai 5 canestri e passi al livello dopo", pose: "ready", color: "#7eda57", badge: "1 · 2 · 3" },
+  { mode: "stages", name: "A livelli", rule: "Ogni 5 canestri aumenta la difficoltà", pose: "ready", color: "#7eda57", badge: "1 · 2 · 3" },
   { mode: "balls", name: "10 palloni", rule: "Dieci tiri: quanti ne segni?", pose: "hold", color: "#ff9f4d", badge: "× 10" },
   { mode: "minutes", name: "2 minuti", rule: "Più canestri che puoi, batti il tuo record", pose: "run", color: "#ffd23f", badge: "2:00" }
 ];
