@@ -2,13 +2,15 @@ const stage = document.getElementById("stage");
 const scene = document.getElementById("scene");
 const logo = document.getElementById("logo");
 const band = document.getElementById("band");
+const lab = document.getElementById("lab");
+const fullScreen = document.getElementById("fullscreen");
+const installed = matchMedia("(display-mode: fullscreen), (display-mode: standalone)");
 const INK = "#23264d";
 const SIZE = { width: 390, height: 600 };
 const TOWN = { width: 390, height: 424 };
-const HOME_WALL = 456;
-const PATH_START = 429;
+const HOME_WALL = 600;
+const PATH_START = 590;
 const PARK_WALL = 236;
-const LAB = "https://lab.maramelchiori.it/";
 const HAPPY_RUNNER = 13;
 
 function petPicture(who, pose) {
@@ -44,26 +46,16 @@ function town(wall) {
     const place = index % 2 ? `translate(${(index + 1) * TOWN.width} ${top}) scale(-1 1)` : `translate(${index * TOWN.width} ${top})`;
     return `<image href="art/park-town.webp" width="${TOWN.width + 0.5}" height="${TOWN.height}" preserveAspectRatio="none" transform="${place}"/>`;
   };
-  return `<linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="${top}" x2="0" y2="${top + 230}"><stop stop-color="#4bbde8"/><stop offset="1" stop-color="#b0e9fa"/></linearGradient>
-    <rect x="-600" y="-900" width="1600" height="1600" fill="url(#sky)"/>
+  return `<rect x="-600" y="-900" width="1600" height="1600" fill="#4bbde8"/>
+    <image href="art/park-sky.webp" x="-106" y="${top + 14}" width="630" height="685"/>
     ${[-1, 0, 1].map(tile).join("")}
     <rect x="-600" y="${wall}" width="1600" height="600" fill="#76c943"/>`;
 }
 
 const path = (left, right) => `<path d="M${left}L${right}Z" fill="#dcc29a"/><path d="M${left}M${right}" fill="none" stroke="${INK}" stroke-width="2.5"/>`;
 
-const tuft = ([x, y]) => `<path d="M${x} ${y}l3-10 4 8 5-11 1 13" fill="none" stroke="#3b8a2c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
-const daisy = ([x, y], index) => `<circle cx="${x}" cy="${y}" r="5.5" fill="${index % 2 ? "#ff8fc0" : "#fff"}" stroke="${INK}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="2" fill="#ffc629"/>`;
 
-const cloud = (x, y, size) => `<path transform="translate(${x} ${y}) scale(${size})" d="M-34 8C-50 8-50-12-34-12C-32-28-10-32-3-20C8-32 28-24 27-10C46-12 48 8 32 8C22 14 12 13 4 9C-8 15-22 14-34 8Z" fill="#fff" opacity=".9"/>`;
-
-const homeScene = () => `${town(HOME_WALL)}
-  ${cloud(74, 212, 0.75)}${cloud(232, 206, 0.5)}
-  <path d="M-600 436H-60C-10 436 20 420 70 422C110 423 128 428 148 429H238C290 426 350 440 450 434H1000V1000H-600Z" fill="#76c943"/>
-  <path d="M-600 436H-60C-10 436 20 420 70 422C110 423 128 428 148 429M238 429C290 426 350 440 450 434H1000" fill="none" stroke="${INK}" stroke-width="2.5"/>
-  ${path("148 429C156 462 194 470 174 510C156 546 92 566 62 720", "344 720C312 610 284 560 298 520C312 478 262 466 238 429")}
-  ${[[70, 462], [100, 540], [336, 474], [350, 560], [-50, 520], [440, 520]].map(tuft).join("")}
-  ${[[32, 480], [128, 492], [44, 560], [276, 450], [330, 520], [372, 502], [-80, 480], [470, 480]].map(daisy).join("")}`;
+const homeScene = () => town(HOME_WALL);
 
 const FIELDS = [
   { name: "Basket", page: "basket.html", x: 94, pill: 396, art: `
@@ -105,7 +97,7 @@ const parkScene = () => `${town(PARK_WALL)}
   ${path("149 234Q176 300 174 400Q172 500 154 700", "236 700Q218 500 216 400Q214 300 241 234")}
   ${FIELDS.map(fieldPoint).join("")}`;
 
-const HOME_BAND = `<button id="play">Gioca</button><a class="link" href="${LAB}">Torna al Lab</a>`;
+const HOME_BAND = `<button id="play">Gioca</button>`;
 const PARK_BAND = `<p role="status" id="hint">Benvenuto al parco! Tocca un campo per giocare</p><a class="link" href="#">Torna alla home</a>`;
 
 function fitScene() {
@@ -118,10 +110,15 @@ function fitScene() {
 function show() {
   const isPark = location.hash === "#parco";
   logo.hidden = isPark;
+  lab.hidden = isPark;
   scene.innerHTML = isPark ? parkScene() : homeScene();
   scene.toggleAttribute("inert", !isPark);
   band.innerHTML = isPark ? PARK_BAND : HOME_BAND;
   fitScene();
+}
+
+function offerFullScreen() {
+  fullScreen.hidden = !document.fullscreenEnabled || Boolean(document.fullscreenElement) || installed.matches || window !== window.top;
 }
 
 async function enterPark() {
@@ -138,6 +135,10 @@ band.addEventListener("click", (event) => {
   event.target.disabled = true;
   enterPark();
 });
+fullScreen.addEventListener("click", () => document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {}));
+document.addEventListener("fullscreenchange", offerFullScreen);
+installed.addEventListener("change", offerFullScreen);
 window.addEventListener("hashchange", show);
 new ResizeObserver(fitScene).observe(stage);
+offerFullScreen();
 show();
