@@ -1,6 +1,6 @@
 const Shot = (() => {
   const GRAVITY = 9.8;
-  const STEEPEST = Math.tan((58 * Math.PI) / 180);
+  const STEEPEST = Math.tan((55 * Math.PI) / 180);
   const START = { x: 0, y: 1, z: 0 };
   const HOOP_Z = 4.2;
   const RIM = 0.3;
@@ -8,8 +8,8 @@ const Shot = (() => {
   const BALL = 0.15;
   const BOARD_Z = HOOP_Z + RIM + 0.08;
   const BOARD = { halfWidth: 0.72, below: 0.1, above: 0.75 };
-  const SLOWEST = 6.4;
-  const FASTEST = 9.4;
+  const SLOWEST = 6;
+  const FASTEST = 9;
   const FORCE_HELP = 0.35;
   const SIDE_HELP = 0.45;
 

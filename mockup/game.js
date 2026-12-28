@@ -7,9 +7,11 @@ const CHARGE_SECONDS = 1.25;
 const ZONE_HALF = 0.15;
 const ZONE_SHIFT = 0.09;
 const CAMERA = { y: 2.1, z: -3.2 };
-const HAND = { side: 0.52, lowest: 1, highest: 2.2, aboveFinger: 46 };
+const HAND = { side: 0.52, lowest: 1, highest: 1.9, aboveFinger: 46 };
 const BALL_PACE = 1.4;
 const PACES = { slow: 0.55, medium: 0.75, fast: 1 };
+const HOOP_HEIGHT = 2.5;
+const FLOOR = { baseline: 5.5, keyHalf: 0.75, keyEnd: 3.3, arcSide: 1.6, arcStart: 4.3, arcDepth: 2.05 };
 const REACH = { side: 0.8, height: 0.2 };
 const options = { motion: "still", pace: "slow" };
 const totals = { made: 0, tries: 0 };
@@ -27,7 +29,7 @@ let ball = null;
 let flight = 0;
 let hand = { ...Shot.START };
 let netSwing = 0;
-let hoop = { x: 0, y: 3 };
+let hoop = { x: 0, y: HOOP_HEIGHT };
 let view = { width: 390, height: 640, scale: 1 };
 
 const say = (text) => { messageBox.textContent = text; };
@@ -35,7 +37,7 @@ const force = () => { const lap = (charge / CHARGE_SECONDS) % 2; return lap > 1 
 const hoopAt = (time) => {
   const moves = (name) => options.motion === name || options.motion === "both";
   const turn = time * PACES[options.pace];
-  return { x: moves("sideways") ? Math.sin(turn) * REACH.side : 0, y: moves("vertical") ? 3 + Math.sin(turn * 0.75) * REACH.height : 3 };
+  return { x: moves("sideways") ? Math.sin(turn) * REACH.side : 0, y: moves("vertical") ? HOOP_HEIGHT + Math.sin(turn * 0.75) * REACH.height : HOOP_HEIGHT };
 };
 const hoopOnArrival = () => hoopAt(clock + Shot.travelTime(hoop.y, hand.y) / BALL_PACE);
 const findZone = () => Shot.perfectForce(hoopOnArrival().y) + ZONE_SHIFT;
@@ -136,12 +138,38 @@ function shape(points, fill, line = 0) {
   if (line) { pen.lineWidth = line * view.scale; pen.strokeStyle = INK; pen.stroke(); }
 }
 
+function floorArc(centerZ, radiusX, radiusZ, from, to) {
+  return Array.from({ length: 41 }, (_, i) => {
+    const angle = from + ((to - from) * i) / 40;
+    return [Math.cos(angle) * radiusX, 0, centerZ + Math.sin(angle) * radiusZ];
+  });
+}
+
+function floorLine(points) {
+  pen.beginPath();
+  points.forEach(([x, y, z]) => { const p = project(x, y, z); pen.lineTo(p.x, p.y); });
+  pen.lineWidth = 5 * view.scale;
+  pen.lineJoin = "round";
+  pen.strokeStyle = "#ffffff";
+  pen.stroke();
+}
+
+function drawCourtLines() {
+  const { baseline, keyHalf, keyEnd, arcSide, arcStart, arcDepth } = FLOOR;
+  const key = [[-keyHalf, 0, baseline], [-keyHalf, 0, keyEnd], [keyHalf, 0, keyEnd], [keyHalf, 0, baseline]];
+  shape(key, "#3f7fc4");
+  floorLine([[-2.4, 0, baseline], [2.4, 0, baseline]]);
+  floorLine(key);
+  floorLine(floorArc(keyEnd, keyHalf, keyHalf * 0.8, Math.PI, Math.PI * 2));
+  floorLine([[-arcSide, 0, baseline], ...floorArc(arcStart, arcSide, arcDepth, Math.PI, Math.PI * 2), [arcSide, 0, baseline]]);
+}
+
 function drawCourt() {
   const { width, height, scale } = view;
   pen.fillStyle = "#4fbfe6";
   pen.fillRect(0, 0, width, height);
   pen.fillStyle = "#ffffff";
-  [[0.2, 0.16, 26], [0.27, 0.14, 34], [0.35, 0.165, 24], [0.75, 0.24, 24], [0.83, 0.22, 32]].forEach(([x, y, r]) => {
+  [[0.2, 0.08, 26], [0.27, 0.06, 34], [0.35, 0.085, 24], [0.75, 0.125, 24], [0.83, 0.105, 32]].forEach(([x, y, r]) => {
     pen.beginPath(); pen.arc(width * x, height * y, r * scale, 0, 7); pen.fill();
   });
   const back = project(0, 0, 9);
@@ -155,9 +183,7 @@ function drawCourt() {
   pen.fillStyle = "#7ccf4f";
   pen.fillRect(0, back.y - 14 * scale, width, height);
   shape([[-2.4, 0, -1.6], [2.4, 0, -1.6], [2.4, 0, 6.2], [-2.4, 0, 6.2]], "#e98a4b", 3);
-  shape([[-0.8, 0, 1.2], [0.8, 0, 1.2], [0.8, 0, 5], [-0.8, 0, 5]], "#d9713a");
-  pen.fillStyle = "#ffffff";
-  for (let z = 0.6; z < 4.2; z += 0.5) shape([[-0.045, 0, z], [0.045, 0, z], [0.045, 0, z + 0.25], [-0.045, 0, z + 0.25]], "#ffffff");
+  drawCourtLines();
 }
 
 function drawHoopBack() {
