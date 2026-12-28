@@ -5,8 +5,8 @@ const band = document.getElementById("band");
 const INK = "#23264d";
 const SIZE = { width: 390, height: 600 };
 const TOWN = { width: 390, height: 424 };
-const HOME_WALL = 400;
-const GATE_MIDDLE = 360;
+const HOME_WALL = 456;
+const PATH_START = 429;
 const PARK_WALL = 236;
 const LAB = "https://lab.maramelchiori.it/";
 const HAPPY_RUNNER = 13;
@@ -44,41 +44,26 @@ function town(wall) {
     const place = index % 2 ? `translate(${(index + 1) * TOWN.width} ${top}) scale(-1 1)` : `translate(${index * TOWN.width} ${top})`;
     return `<image href="art/park-town.webp" width="${TOWN.width + 0.5}" height="${TOWN.height}" preserveAspectRatio="none" transform="${place}"/>`;
   };
-  return `<rect x="-600" y="-900" width="1600" height="1600" fill="#4bbde8"/>
-    <image href="art/park-sky.webp" x="-120" y="${top}" width="630" height="${TOWN.height}" preserveAspectRatio="none"/>
+  return `<linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="${top}" x2="0" y2="${top + 230}"><stop stop-color="#4bbde8"/><stop offset="1" stop-color="#b0e9fa"/></linearGradient>
+    <rect x="-600" y="-900" width="1600" height="1600" fill="url(#sky)"/>
     ${[-1, 0, 1].map(tile).join("")}
     <rect x="-600" y="${wall}" width="1600" height="600" fill="#76c943"/>`;
 }
 
 const path = (left, right) => `<path d="M${left}L${right}Z" fill="#dcc29a"/><path d="M${left}M${right}" fill="none" stroke="${INK}" stroke-width="2.5"/>`;
 
-const pillar = (x) => `<g stroke="${INK}" stroke-width="3" stroke-linejoin="round">
-  <rect x="${x - 13}" y="300" width="26" height="114" fill="#e9d3b4"/>
-  <path d="M${x - 13} 326H${x + 13}M${x - 13} 352H${x + 13}M${x - 13} 378H${x + 13}M${x} 326V352M${x - 4} 300V326M${x - 4} 352V378M${x + 3} 378V404" stroke="#b8956b" stroke-width="2"/>
-  <rect x="${x - 13}" y="300" width="26" height="114" fill="none"/>
-  <rect x="${x - 18}" y="404" width="36" height="13" rx="3" fill="#cfb08a"/><rect x="${x - 18}" y="290" width="36" height="12" rx="3" fill="#cfb08a"/></g>`;
-
-const GATE_LEAF = `<path d="M0 314Q14 304 32 318V398L0 408Z" fill="#ffffff30"/>
-  <path d="M0 314Q14 304 32 318V398L0 408ZM8 310V405M16 309V403M24 312V401M0 336L32 336M0 388L32 382" fill="none" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/>
-  <path d="M0 314Q14 304 32 318V398L0 408ZM8 310V405M16 309V403M24 312V401M0 336L32 336M0 388L32 382" fill="none" stroke="#2fa866" stroke-width="3" stroke-linejoin="round"/>`;
-
-const gate = () => `<g transform="translate(150 0)"><g class="leaf">${GATE_LEAF}</g></g>
-  <g transform="translate(240 0) scale(-1 1)"><g class="leaf">${GATE_LEAF}</g></g>
-  ${pillar(137)}${pillar(253)}
-  <path d="M137 290Q195 226 253 290" fill="none" stroke="${INK}" stroke-width="13"/><path d="M137 290Q195 226 253 290" fill="none" stroke="#2fa866" stroke-width="7"/>
-  <rect x="140" y="244" width="110" height="38" rx="12" fill="#ffc629" stroke="${INK}" stroke-width="3"/>
-  <text class="gate-name" x="195" y="271">Parco</text>`;
-
-const bush = (x, y, size) => `<g transform="translate(${x} ${y}) scale(${size})"><path d="M-34 0Q-48-20-28-28Q-24-48-2-42Q20-50 27-29Q48-22 35 0Z" fill="#4fae3a" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M-16-22Q-10-30-2-26M10-14Q17-22 24-16" fill="none" stroke="#8bd755" stroke-width="4" stroke-linecap="round"/></g>`;
 const tuft = ([x, y]) => `<path d="M${x} ${y}l3-10 4 8 5-11 1 13" fill="none" stroke="#3b8a2c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
 const daisy = ([x, y], index) => `<circle cx="${x}" cy="${y}" r="5.5" fill="${index % 2 ? "#ff8fc0" : "#fff"}" stroke="${INK}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="2" fill="#ffc629"/>`;
 
+const cloud = (x, y, size) => `<path transform="translate(${x} ${y}) scale(${size})" d="M-34 8C-50 8-50-12-34-12C-32-28-10-32-3-20C8-32 28-24 27-10C46-12 48 8 32 8C22 14 12 13 4 9C-8 15-22 14-34 8Z" fill="#fff" opacity=".9"/>`;
+
 const homeScene = () => `${town(HOME_WALL)}
-  ${path("150 399V412C148 446 84 450 104 494C126 540 66 568 34 720", "340 720C306 590 262 556 222 494C194 452 240 446 240 412V399")}
-  ${gate()}
-  ${bush(92, 424, 0.95)}${bush(300, 424, 1.05)}${bush(-60, 430, 1.3)}${bush(450, 430, 1.3)}
-  ${[[40, 470], [290, 480], [350, 545], [24, 552], [-50, 520], [440, 520]].map(tuft).join("")}
-  ${[[58, 508], [262, 458], [330, 500], [366, 468], [18, 452], [38, 584], [-80, 480], [470, 480]].map(daisy).join("")}`;
+  ${cloud(74, 212, 0.75)}${cloud(232, 206, 0.5)}
+  <path d="M-600 436H-60C-10 436 20 420 70 422C110 423 128 428 148 429H238C290 426 350 440 450 434H1000V1000H-600Z" fill="#76c943"/>
+  <path d="M-600 436H-60C-10 436 20 420 70 422C110 423 128 428 148 429M238 429C290 426 350 440 450 434H1000" fill="none" stroke="${INK}" stroke-width="2.5"/>
+  ${path("148 429C156 462 194 470 174 510C156 546 92 566 62 720", "344 720C312 610 284 560 298 520C312 478 262 466 238 429")}
+  ${[[70, 462], [100, 540], [336, 474], [350, 560], [-50, 520], [440, 520]].map(tuft).join("")}
+  ${[[32, 480], [128, 492], [44, 560], [276, 450], [330, 520], [372, 502], [-80, 480], [470, 480]].map(daisy).join("")}`;
 
 const FIELDS = [
   { name: "Basket", page: "basket.html", x: 94, pill: 396, art: `
@@ -142,7 +127,7 @@ function show() {
 async function enterPark() {
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const { y, height } = scene.viewBox.baseVal;
-    scene.style.transformOrigin = `50% ${(GATE_MIDDLE - y) / height * 100}%`;
+    scene.style.transformOrigin = `50% ${(PATH_START - y) / height * 100}%`;
     await scene.animate({ transform: ["scale(1)", "scale(4)"] }, { duration: 650, easing: "ease-in" }).finished;
   }
   location.hash = "parco";
