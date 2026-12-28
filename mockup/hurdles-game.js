@@ -1,0 +1,264 @@
+const track = document.getElementById("court");
+const pen = track.getContext("2d");
+const messageBox = document.getElementById("message");
+const timeBox = document.getElementById("time");
+const INK = "#23264d";
+const STEP = 1 / 240;
+const PACES = { slow: 220, medium: 265, fast: 320 };
+const RUNNER = { x: 96, cellWidth: 240, cellHeight: 264, scale: 0.46, centre: 120, sole: 242, stride: 118 };
+const FRAMES = { up: 8, down: 9, stumble: 10, ready: 12, happy: 13 };
+const GROUND = { wall: 440, track: 470, feet: 545, end: 582 };
+const SCENE = { width: 757, wall: 824, drift: 0.35 };
+const HINT = "Tocca per saltare. Tieni premuto per un salto più lungo!";
+const HITS = {
+  cone: "Ops, il cono! Continua a correre",
+  hurdle: "Ops, l'ostacolo! Continua a correre",
+  tyres: "Patatrac! Per le gomme tieni premuto",
+  puddle: "Splash! Per le pozzanghere tieni premuto"
+};
+const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+const loadPicture = (source) => Object.assign(new Image(), { src: source });
+const sky = loadPicture("art/park-sky.webp");
+const town = loadPicture("art/park-town.webp");
+const runnerSheet = loadPicture("art/runner.webp");
+
+let paceName = "slow";
+let race = Run.create(PACES[paceName]);
+let phase = "ready";
+let finishedAt = 0;
+let view = { width: 390, height: 634, scale: 1 };
+
+const say = (text) => { messageBox.textContent = text; };
+const seconds = (value) => value.toFixed(1).replace(".", ",");
+
+function showTime() { timeBox.textContent = seconds(race.time); }
+
+function prepare() {
+  race = Run.create(PACES[paceName]);
+  phase = "ready";
+  showTime();
+  say(HINT);
+}
+
+function press() {
+  if (phase === "finished") {
+    if (performance.now() - finishedAt > 700) prepare();
+    return;
+  }
+  if (phase === "ready") {
+    phase = "running";
+    say("Via!");
+    return;
+  }
+  Run.press(race);
+}
+
+function release() { Run.release(race); }
+
+function update(dt) {
+  if (phase !== "running") return;
+  const hit = Run.step(race, dt);
+  if (hit) say(HITS[hit.kind]);
+  if (!race.done) return;
+  phase = "finished";
+  finishedAt = performance.now();
+  const falls = race.hits === 0 ? "senza toccare niente!" : race.hits === 1 ? "con 1 inciampo." : `con ${race.hits} inciampi.`;
+  say(`Arrivo in ${seconds(race.time)} secondi, ${falls} Tocca per rifare`);
+}
+
+function shape(fill, trace, width = 3) {
+  pen.beginPath();
+  trace();
+  pen.fillStyle = fill;
+  pen.fill();
+  if (!width) return;
+  pen.lineWidth = width;
+  pen.strokeStyle = INK;
+  pen.stroke();
+}
+const box = (x, y, width, height, radius, fill) => shape(fill, () => pen.roundRect(x, y, width, height, radius));
+const oval = (x, y, rx, ry, fill, width) => shape(fill, () => pen.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2), width);
+
+const DRAWINGS = {
+  cone(width, height) {
+    shape("#ff7a2f", () => { pen.moveTo(-8, -5); pen.lineTo(-3, -height); pen.lineTo(3, -height); pen.lineTo(8, -5); pen.closePath(); });
+    shape("#ffffff", () => { pen.moveTo(-6.5, -12); pen.lineTo(-5, -20); pen.lineTo(5, -20); pen.lineTo(6.5, -12); pen.closePath(); }, 2);
+    box(-width / 2, -6, width, 6, 2, "#ff7a2f");
+  },
+  hurdle(width, height) {
+    box(-5, -height + 6, 5, height - 6, 1, "#8f98b8");
+    box(-12, -5, 24, 5, 2, "#8f98b8");
+    box(-9, -height, 18, 15, 3, "#ffffff");
+    shape("#ee3b2b", () => pen.rect(-3, -height + 1.5, 6, 12), 0);
+  },
+  tyres(width, height) {
+    const thick = height / 4;
+    [0, 1, 2, 3].forEach((index) => {
+      const shift = index % 2 ? 2 : -2;
+      box(shift - width / 2, -thick * (index + 1), width, thick, 8, index % 2 ? "#5a6080" : "#474c6b");
+      shape("#ffc629", () => pen.rect(shift - width / 2 + 9, -thick * (index + 1) + thick / 2 - 2, width - 18, 4), 0);
+    });
+  }
+};
+
+function drawObstacle(obstacle, screenX) {
+  const fallen = obstacle.hitAt === null ? 0 : Math.min(1, (race.time - obstacle.hitAt) / 0.3);
+  if (obstacle.kind === "puddle") {
+    const middle = screenX + obstacle.width / 2;
+    oval(middle, GROUND.feet, obstacle.width / 2, 13, "#3f9fe0");
+    oval(middle - obstacle.width * 0.12, GROUND.feet - 3, obstacle.width * 0.27, 4, "#a9dcff", 0);
+    return;
+  }
+  pen.save();
+  oval(screenX + obstacle.width / 2, GROUND.feet + 1, obstacle.width * 0.65, 5, "#23264d33", 0);
+  pen.translate(screenX + obstacle.width / 2 + fallen * 22, GROUND.feet - Math.sin(fallen * Math.PI) * 14);
+  if (obstacle.kind === "tyres" && fallen) {
+    const thick = obstacle.height / 4;
+    [0, 1, 2, 3].forEach((index) => {
+      const reach = (index - 1.2) * 27 * fallen;
+      const height = thick / 2 + 6 + index * thick * (1 - fallen);
+      oval(reach, -height, 15, 15, index % 2 ? "#5a6080" : "#474c6b");
+      oval(reach, -height, 6, 6, "#ffc629");
+    });
+  } else {
+    pen.rotate(fallen * Math.PI / 2);
+    DRAWINGS[obstacle.kind](obstacle.width, obstacle.height);
+  }
+  pen.restore();
+}
+
+function drawSplash() {
+  const splash = race.obstacles.find((obstacle) => obstacle.kind === "puddle" && obstacle.hitAt !== null && race.time - obstacle.hitAt < 0.5);
+  if (!splash) return;
+  const age = race.time - splash.hitAt;
+  [-70, -42, -15, 18, 45, 74].forEach((side, index) => {
+    const rise = (150 + (index % 3) * 45) * age - 420 * age * age;
+    oval(RUNNER.x + side * age * 1.8, GROUND.feet - 8 - Math.max(0, rise), 5, 6, "#5fb8f2", 2);
+  });
+}
+
+function drawFlag(screenX) {
+  box(screenX - 3, 330, 7, GROUND.feet - 330, 3, "#ffffff");
+  for (let row = 0; row < 4; row += 1) {
+    for (let column = 0; column < 6; column += 1) shape((row + column) % 2 ? INK : "#ffffff", () => pen.rect(screenX + 4 + column * 13, 334 + row * 13, 13, 13), 0);
+  }
+  shape("transparent", () => pen.rect(screenX + 4, 334, 78, 52));
+}
+
+function drawScenery(width, top) {
+  if (!sky.naturalWidth || !town.naturalWidth) return;
+  const scale = GROUND.wall / SCENE.wall;
+  const tile = SCENE.width * scale;
+  const offset = calm.matches ? 0 : race.x * SCENE.drift;
+  pen.drawImage(sky, 0, 0, Math.max(width, tile), GROUND.wall);
+  for (let index = Math.floor(offset / tile); index * tile - offset < width; index += 1) {
+    pen.save();
+    pen.translate(index * tile - offset, 0);
+    if (index % 2) { pen.translate(tile, 0); pen.scale(-1, 1); }
+    pen.drawImage(town, 0, 0, tile + 0.6, GROUND.wall);
+    pen.restore();
+  }
+  pen.fillStyle = "#4bbde8";
+  pen.fillRect(0, -top, width, top + 0.5);
+}
+
+function drawTrack(width, bottom) {
+  pen.fillStyle = "#6bbf3e";
+  pen.fillRect(0, GROUND.wall, width, bottom - GROUND.wall);
+  pen.fillStyle = "#e2794f";
+  pen.fillRect(0, GROUND.track, width, GROUND.end - GROUND.track);
+  pen.fillStyle = "#ffffff";
+  [GROUND.track, 506, GROUND.end - 5].forEach((y) => pen.fillRect(0, y, width, 5));
+  const gap = 130;
+  pen.fillStyle = "#cf6740";
+  for (let x = -(race.x % gap); x < width; x += gap) {
+    pen.fillRect(x, 488, 34, 4);
+    pen.fillRect(x + 60, 562, 44, 5);
+  }
+}
+
+function currentFrame() {
+  if (phase === "ready") return FRAMES.ready;
+  if (phase === "finished") return FRAMES.happy;
+  const sinceStumble = race.time - race.stumbledAt;
+  if (sinceStumble < Run.STUMBLE.seconds * 0.75) return FRAMES.stumble + (calm.matches ? 0 : Math.floor(sinceStumble / 0.14) % 2);
+  if (race.y > 0) return race.vy > 0 ? FRAMES.up : FRAMES.down;
+  return Math.floor((race.x / RUNNER.stride) * 8) % 8;
+}
+
+function drawRunner() {
+  oval(RUNNER.x, GROUND.feet + 1, 25 - Math.min(12, race.y * 0.11), 6, "#23264d44", 0);
+  if (!runnerSheet.complete || !runnerSheet.naturalWidth) return;
+  const { cellWidth, cellHeight, scale, centre, sole } = RUNNER;
+  pen.drawImage(runnerSheet, currentFrame() * cellWidth, 0, cellWidth, cellHeight, RUNNER.x - centre * scale, GROUND.feet - race.y - sole * scale, cellWidth * scale, cellHeight * scale);
+}
+
+function draw() {
+  const width = view.width / view.scale;
+  const height = view.height / view.scale;
+  const top = Math.max(0, height - 634);
+  pen.setTransform(view.scale, 0, 0, view.scale, 0, (height - 634) * view.scale);
+  drawScenery(width, top);
+  drawTrack(width, 634);
+  const toScreen = (x) => x - race.x + RUNNER.x;
+  if (toScreen(race.finish) < width + 20) drawFlag(toScreen(race.finish));
+  race.obstacles.forEach((obstacle) => {
+    const screenX = toScreen(obstacle.x);
+    if (screenX < width + 20 && screenX + obstacle.width > -90) drawObstacle(obstacle, screenX);
+  });
+  drawRunner();
+  drawSplash();
+}
+
+function fitCanvas() {
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  track.width = track.clientWidth * ratio;
+  track.height = track.clientHeight * ratio;
+  view = { width: track.width, height: track.height, scale: Math.min(track.width / 390, track.height / 610) };
+  draw();
+}
+
+const paceButtons = document.querySelectorAll("#runner-pace button");
+function showPace() {
+  paceButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.value === paceName)));
+}
+
+paceButtons.forEach((button) => button.addEventListener("click", () => {
+  paceName = button.dataset.value;
+  prepare();
+  showPace();
+  track.focus({ preventScroll: true });
+}));
+
+track.addEventListener("pointerdown", (event) => {
+  if (!event.isPrimary || event.button !== 0) return;
+  track.setPointerCapture(event.pointerId);
+  press();
+});
+track.addEventListener("pointerup", (event) => { if (event.isPrimary) release(); });
+track.addEventListener("pointercancel", release);
+track.addEventListener("contextmenu", (event) => event.preventDefault());
+window.addEventListener("keydown", (event) => {
+  if (event.code !== "Space" || event.target.closest("button")) return;
+  event.preventDefault();
+  if (!event.repeat) press();
+});
+window.addEventListener("keyup", (event) => { if (event.code === "Space" && !event.target.closest("button")) release(); });
+window.addEventListener("blur", release);
+new ResizeObserver(fitCanvas).observe(track);
+
+let last = performance.now();
+let owed = 0;
+function frame(now) {
+  owed += Math.min((now - last) / 1000, 0.1);
+  last = now;
+  for (; owed >= STEP; owed -= STEP) update(STEP);
+  if (phase === "running") showTime();
+  draw();
+  requestAnimationFrame(frame);
+}
+fitCanvas();
+showPace();
+prepare();
+requestAnimationFrame(frame);

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prova della corsa (mockup)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <canvas id="court" tabindex="0" aria-label="Pista: tocca per saltare, tieni premuto per un salto più lungo"></canvas>
+  <section id="options" aria-label="Opzioni della prova">
+    <div id="status"><p id="message" role="status"></p><div id="score">Tempo <b id="time">0,0</b></div></div>
+    <div class="row" id="runner-pace" role="group" aria-label="Velocità">
+      <button data-value="slow">Piano</button>
+      <button data-value="medium">Medio</button>
+      <button data-value="fast">Veloce</button>
+    </div>
+  </section>
+</main>
+<script src="hurdles-run.js"></script>
+<script src="hurdles-game.js"></script>
+</body>
+</html>
