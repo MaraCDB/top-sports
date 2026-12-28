@@ -12,12 +12,14 @@ const Run = (() => {
     tyres: { width: 40, height: 74 },
     puddle: { seconds: 0.58, height: 0 }
   };
+  const BOOST = { most: 0.035, window: 0.2 };
+  const RIVAL = { swing: 0.01, swings: 3, rest: 60 };
   const SURPRISE = { width: 30, height: 40 };
   const ANIMALS = ["cane", "gatto", "coniglio", "criceto", "tartaruga"];
   const ROLLING = ["basketball", "football", "watermelon", "doughnut", "paper"];
 
-  function createCrossings(random) {
-    const everyone = [ANIMALS, ROLLING];
+  function createCrossings(random, absent) {
+    const everyone = [ANIMALS.filter((who) => who !== absent), ROLLING];
     const waiting = [[], []];
     let turn = random() < 0.5 ? 0 : 1;
     return () => {
@@ -31,9 +33,10 @@ const Run = (() => {
   /**
    * Creates a race made of sections, each with its own speed, obstacles and count.
    * With `isEven` the course always has the same length, so that two times can be compared.
+   * With a `rival` ({ who, seconds }) an animal runs too, and late jumps give boosts that add up until a stumble.
    */
-  function create(sections, { isEndless = false, isEven = false } = {}, random = Math.random) {
-    const nextCrossing = createCrossings(random);
+  function create(sections, { isEndless = false, isEven = false, rival = null } = {}, random = Math.random) {
+    const nextCrossing = createCrossings(random, rival?.who);
     const obstacles = [];
     sections.forEach(({ speed, kinds, opening = [], crossingEvery = 0, count, rhythm = GAP }) => {
       for (let index = 0; index < count; index += 1) {
@@ -53,10 +56,39 @@ const Run = (() => {
       obstacle.x = x;
       x += obstacle.width + obstacle.gap * stretch;
     });
-    return { speed, obstacles, finish: isEndless ? Infinity : x, next: 0, cleared: 0, x: 0, y: 0, vy: 0, time: 0, held: false, heldFor: 0, askedAt: -1, stumbledAt: -9, hits: 0, done: false };
+    return { speed, obstacles, finish: isEndless ? Infinity : x, next: 0, cleared: 0, x: 0, y: 0, vy: 0, time: 0, held: false, heldFor: 0, askedAt: -1, stumbledAt: -9, hits: 0, done: false, rival, boost: 0, leapSlack: Infinity, boosted: null };
   }
 
+  const pace = (race) => (1 + race.boost) * (STUMBLE.speed + (1 - STUMBLE.speed) * Math.min(1, (race.time - race.stumbledAt) / STUMBLE.seconds));
+
+  function slackOf(race) {
+    const ahead = race.obstacles[race.next];
+    if (!ahead) return Infinity;
+    const isPuddle = ahead.kind === "puddle";
+    const room = ahead.x - race.x + (isPuddle ? 14 : 4 - BODY);
+    const rise = ahead.height * FORGIVEN_HEIGHT;
+    const riseSeconds = (JUMP.speed - Math.sqrt(JUMP.speed ** 2 - 2 * JUMP.heldGravity * rise)) / JUMP.heldGravity;
+    return Math.max(0, room / (race.speed * pace(race)) - riseSeconds);
+  }
+
+  function addBoost(race) {
+    const strength = 1 - race.leapSlack / BOOST.window;
+    if (!race.rival || strength <= 0) return;
+    race.boost += BOOST.most * strength;
+    race.boosted = { at: race.time, strength };
+  }
+
+  /** Tells where the rival is on the course. It always finishes in its own time. */
+  function rivalX({ rival, time, finish }) {
+    const part = time / rival.seconds;
+    if (part >= 1) return finish + RIVAL.rest;
+    return finish * (part + RIVAL.swing * Math.sin(part * RIVAL.swings * Math.PI * 2));
+  }
+
+  const isFirst = ({ rival, time }) => time < rival.seconds;
+
   function leap(race) {
+    race.leapSlack = slackOf(race);
     race.vy = JUMP.speed;
     race.y = 0.01;
     race.heldFor = 0;
@@ -72,8 +104,6 @@ const Run = (() => {
 
   /** Ends the longer part of the jump. */
   function release(race) { race.held = false; }
-
-  const pace = (race) => STUMBLE.speed + (1 - STUMBLE.speed) * Math.min(1, (race.time - race.stumbledAt) / STUMBLE.seconds);
 
   function touches(race, obstacle) {
     if (obstacle.hitAt !== null) return false;
@@ -104,16 +134,22 @@ const Run = (() => {
     if (!ahead) return null;
     if (race.x - BODY > ahead.x + ahead.width) {
       race.next += 1;
-      if (ahead.hitAt === null) race.cleared += 1;
+      if (ahead.hitAt === null) {
+        race.cleared += 1;
+        addBoost(race);
+      }
+      race.leapSlack = Infinity;
       return null;
     }
     if (!touches(race, ahead)) return null;
     ahead.hitAt = race.time;
     race.stumbledAt = race.time;
     race.hits += 1;
+    race.boost = 0;
+    race.boosted = null;
     return ahead;
   }
 
-  return { create, press, release, step, pace, STUMBLE };
+  return { create, press, release, step, rivalX, isFirst, BOOST, STUMBLE };
 })();
 if (typeof module !== "undefined") module.exports = Run;

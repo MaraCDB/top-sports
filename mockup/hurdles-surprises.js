@@ -122,6 +122,16 @@ const Surprises = (() => {
     (surprise.rolls ? drawRolling : drawAnimal)(pen, surprise.who, scene);
   }
 
+  /** Draws an animal that runs along the track, or stands cheering when it is not running. */
+  function drawRunningPet(pen, who, { x, feet, lift, time, isRunning, height = PET_HEIGHT }) {
+    pen.save();
+    pen.translate(x, feet);
+    paint(pen, "#23264d33", () => pen.ellipse(0, 1, height * 0.31, height * 0.09, 0, 0, FULL), 0);
+    pen.translate(0, -lift);
+    drawPet(pen, who, height, { t: time * 1.8, happy: 1, walk: isRunning, armL: isRunning ? 0.6 + Math.sin(time * 16) * 0.4 : 2.2, armR: isRunning ? 0.6 - Math.sin(time * 16) * 0.4 : 2.2, look: { x: isRunning ? 1 : 0, y: 0 } });
+    pen.restore();
+  }
+
   function drawBalloon(pen, time) {
     pen.rotate(Math.sin(time * 3) * 0.1);
     line(pen, () => { pen.moveTo(0, 30); pen.quadraticCurveTo(7, 52, 0, 76); }, 2);
@@ -144,5 +154,5 @@ const Surprises = (() => {
     pen.restore();
   }
 
-  return { MESSAGES, drawCrossing, drawFlyer };
+  return { MESSAGES, drawCrossing, drawRunningPet, drawFlyer };
 })();

@@ -2,6 +2,7 @@ const RUNNER_PICTURES = { ready: "art/runner-ready.webp", hold: "art/runner-read
 const EVERY_KIND = ["cone", "hurdle", "puddle", "tyres"];
 const HURDLE_MARK = `<svg viewBox="-11 -11 22 22" aria-hidden="true"><path d="M-6-2V9M6-2V9" stroke="#23264d" stroke-width="3" stroke-linecap="round"/><rect x="-10" y="-8" width="20" height="8" rx="2" fill="#fff" stroke="#23264d" stroke-width="2.5"/><path d="M-5-6.5H0L-3-1.5H-7ZM4-6.5H8L6-1.5H2Z" fill="#e0342a"/></svg>`;
 const inSeconds = (value) => value.toFixed(1).replace(".", ",");
+const RIVALS = { tartaruga: "la tartaruga", gatto: "il gattino", coniglio: "il coniglietto" };
 const stumbles = ({ hits }) => (hits === 0 ? "senza inciampi" : hits === 1 ? "1 inciampo" : `${hits} inciampi`);
 
 const Sport = {
@@ -16,7 +17,7 @@ const Sport = {
   noneMade: "Che capitomboli! Ci riprovi?",
   modes: [
     { mode: "stages", name: "A livelli", rule: "Ogni traguardo apre una corsa più difficile", pose: "spin", color: "#ff9d8f", badge: "1 · 2 · 3" },
-    { mode: "race", name: "Gara", rule: "15 ostacoli: batti il tuo tempo", pose: "run", color: "#6cc6ff", badge: "× 15" },
+    { mode: "race", name: "Gara", rule: "Batti l'avversario e il tuo tempo", pose: "run", color: "#6cc6ff", badge: "× 15" },
     { mode: "minutes", name: "2 minuti", rule: "Salta più ostacoli che puoi", pose: "win", color: "#ffd23f", badge: "2:00" }
   ],
   stages: [
@@ -28,9 +29,9 @@ const Sport = {
     { speed: 320, count: 16, kinds: EVERY_KIND, crossingEvery: 3, rhythm: { least: 330, extra: 240 }, name: "Corsa scatenata", hint: "Tocca per partire! Si va fortissimo" }
   ],
   difficulties: [
-    { id: "easy", name: "Facile", raceSpeed: 220, steps: [0, 1, 2, 3] },
-    { id: "medium", name: "Medio", raceSpeed: 265, steps: [2, 3, 4] },
-    { id: "hard", name: "Difficile", raceSpeed: 320, steps: [4, 5] }
+    { id: "easy", name: "Facile", raceSpeed: 220, rival: { who: "tartaruga", seconds: 39.5 }, steps: [0, 1, 2, 3] },
+    { id: "medium", name: "Medio", raceSpeed: 265, rival: { who: "gatto", seconds: 31.5 }, steps: [2, 3, 4] },
+    { id: "hard", name: "Difficile", raceSpeed: 320, rival: { who: "coniglio", seconds: 25 }, steps: [4, 5] }
   ],
   counters: {
     stages: ({ stage, race }) => ({ label: `Livello ${stage + 1}, ostacolo ${race.next} di ${race.obstacles.length}`, html: `<b>Livello ${stage + 1}</b><span class="slots">${HURDLE_MARK}</span><b>${race.next}/${race.obstacles.length}</b>` }),
@@ -39,7 +40,9 @@ const Sport = {
   isBetter: (mode, score, best) => (mode === "race" ? !best || score < best : score > best),
   showScore: (mode, score) => (mode === "race" ? `${inSeconds(score)} secondi` : String(score)),
   titleOf: ({ mode, made }) => (mode === "race" ? `${inSeconds(made)} secondi` : `${Sport.count(made)}!`),
-  remark: ({ race }) => stumbles(race)
+  remark: ({ race }) => (race.rival ? `${stumbles(race)}. ${Sport.placing(race)}` : stumbles(race)),
+  placing: (race) => (Run.isFirst(race) ? `Primo posto: ${RIVALS[race.rival.who]} arriva dopo` : `Secondo posto: vince ${RIVALS[race.rival.who]}`),
+  raceHint: ({ rival }) => `Contro ${RIVALS[rival.who]}! Salta all'ultimo momento: prendi lo scatto`
 };
 
 const Match = (() => {
@@ -52,7 +55,7 @@ const Match = (() => {
 
   const COURSES = {
     stages: ({ stage }) => Run.create([STAGES[stage]]),
-    race: ({ difficulty }) => Run.create([{ ...RACE, speed: difficulty.raceSpeed }], { isEven: true }),
+    race: ({ difficulty }) => Run.create([{ ...RACE, speed: difficulty.raceSpeed }], { isEven: true, rival: difficulty.rival }),
     minutes: ({ difficulty: { steps } }) => Run.create(steps.map((stage, index) => ({ ...STAGES[stage], count: index < steps.length - 1 ? STEP_COUNT : LAST_STEP_COUNT })), { isEndless: true })
   };
 

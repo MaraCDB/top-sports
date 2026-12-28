@@ -9,6 +9,9 @@ const mode = Match.MODES.includes(asked) ? asked : "stages";
 const RUNNER = { x: 96, cellWidth: 240, cellHeight: 264, scale: 0.46, centre: 120, sole: 242, stride: 118 };
 const FRAMES = { up: 8, down: 9, stumble: 10, ready: 12, happy: 13 };
 const GROUND = { wall: 440, track: 470, feet: 545, end: 582 };
+const RIVAL = { startGap: 62, feet: 499, hop: 46, hopReach: 75 };
+const BOOST_SECONDS = 0.8;
+const SUPER_STRENGTH = 0.65;
 const SCENE = { width: 757, wall: 824, drift: 0.35 };
 const HINT = "Tocca per partire, poi tocca per saltare. Tieni premuto: salto più lungo!";
 const HITS = {
@@ -37,7 +40,7 @@ function startMatch(settings) {
   match = Match.create(mode, settings);
   race = match.race;
   phase = "ready";
-  say(mode === "stages" ? Match.STAGES[match.stage].hint : HINT);
+  say({ stages: Match.STAGES[match.stage].hint, race: race.rival && Sport.raceHint(race), minutes: HINT }[mode]);
   track.focus({ preventScroll: true });
 }
 
@@ -88,7 +91,7 @@ function update(dt) {
   phase = "cheering";
   cheeredFor = 0;
   race.y = 0;
-  say(mode === "minutes" ? "Tempo scaduto!" : "Traguardo!");
+  say({ stages: "Traguardo!", race: race.rival && Sport.placing(race), minutes: "Tempo scaduto!" }[mode]);
 }
 
 function shape(fill, trace, width = 3) {
@@ -223,6 +226,68 @@ function drawRunner() {
   pen.drawImage(runnerSheet, currentFrame() * cellWidth, 0, cellWidth, cellHeight, RUNNER.x - centre * scale, GROUND.feet - race.y - sole * scale, cellWidth * scale, cellHeight * scale);
 }
 
+function drawStreaks() {
+  if (calm.matches || race.boost < 0.02 || phase !== "running") return;
+  const count = Math.min(5, Math.ceil(race.boost / 0.07));
+  pen.lineCap = "round";
+  for (let index = 0; index < count; index += 1) {
+    const length = 18 + race.boost * 60;
+    const right = RUNNER.x - 34 - ((race.x * 0.6 + index * 23) % 26);
+    const y = GROUND.feet - race.y - 16 - index * 18;
+    pen.beginPath();
+    pen.moveTo(right, y);
+    pen.lineTo(right - length, y);
+    pen.strokeStyle = INK;
+    pen.lineWidth = 8;
+    pen.stroke();
+    pen.strokeStyle = "#ffd23f";
+    pen.lineWidth = 4;
+    pen.stroke();
+  }
+}
+
+function drawOutlined(text, x, y, size, fill) {
+  pen.font = `${size}px "Bagel Fat One", sans-serif`;
+  pen.textAlign = "center";
+  pen.lineJoin = "round";
+  pen.lineWidth = 6;
+  pen.strokeStyle = INK;
+  pen.strokeText(text, x, y);
+  pen.fillStyle = fill;
+  pen.fillText(text, x, y);
+}
+
+function drawBoost() {
+  const age = race.boosted ? race.time - race.boosted.at : Infinity;
+  if (age > BOOST_SECONDS || phase !== "running") return;
+  const isSuper = race.boosted.strength > SUPER_STRENGTH;
+  const rise = calm.matches ? 0 : age * 26;
+  drawOutlined(isSuper ? "Super scatto!" : "Scatto!", RUNNER.x + 34, 392 - rise, isSuper ? 30 : 23, isSuper ? "#ffd23f" : "#ffffff");
+}
+
+function drawRival(toScreen) {
+  const place = Run.rivalX(race);
+  const near = race.obstacles.find(({ x, width }) => Math.abs(place - x - width / 2) < RIVAL.hopReach);
+  const reach = near ? (place - near.x - near.width / 2) / RIVAL.hopReach : 1;
+  Surprises.drawRunningPet(pen, race.rival.who, { x: toScreen(place) + RIVAL.startGap * Math.max(0, 1 - race.time / 4), feet: RIVAL.feet, lift: (1 - reach * reach) * RIVAL.hop, time: race.time, isRunning: phase === "running" && race.time < race.rival.seconds });
+}
+
+function drawProgress(width, top) {
+  const unit = view.width / track.clientWidth / view.scale;
+  const y = -top + 114 * unit;
+  const left = 34 * unit;
+  const length = width - 80 * unit;
+  const along = (x) => left + Math.max(0, Math.min(1, x / race.finish)) * length;
+  box(left, y - 4 * unit, length, 8 * unit, 4 * unit, "#ffffff");
+  [0, 1, 2, 3].forEach((index) => shape(index % 3 ? INK : "#ffffff", () => pen.rect(left + length + (8 + index % 2 * 7) * unit, y + (Math.floor(index / 2) * 7 - 7) * unit, 7 * unit, 7 * unit), 1));
+  Surprises.drawRunningPet(pen, race.rival.who, { x: along(Run.rivalX(race)), feet: y - 3 * unit, lift: 0, time: 0, isRunning: false, height: 27 * unit });
+  if (!runnerSheet.naturalWidth) return;
+  const { cellWidth, cellHeight } = RUNNER;
+  const height = 36 * unit;
+  const across = height * cellWidth / cellHeight;
+  pen.drawImage(runnerSheet, FRAMES.ready * cellWidth, 0, cellWidth, cellHeight, along(race.x) - across / 2, y + 2 * unit, across, height);
+}
+
 const hasPassed = (obstacle, screenX) => obstacle.kind === "surprise" && screenX + obstacle.width < RUNNER.x;
 
 function draw() {
@@ -239,10 +304,15 @@ function draw() {
     const screenX = toScreen(obstacle.x);
     if (screenX < width + 20 && screenX + obstacle.width > -90 && isPassed === hasPassed(obstacle, screenX)) drawObstacle(obstacle, screenX);
   });
+  if (race.rival) drawRival(toScreen);
   drawNear(false);
+  drawStreaks();
   drawRunner();
   drawNear(true);
   drawSplash();
+  if (!race.rival) return;
+  drawBoost();
+  drawProgress(width, top);
 }
 
 function fitCanvas() {
