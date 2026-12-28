@@ -1,0 +1,198 @@
+# Consegna: Lab: Sport ("Top-sports")
+
+Stato al 28 dicembre 2026. Raccoglie quello che Mara ha deciso provando i mockup. Serve a chi scrive il documento di design e poi il gioco definitivo.
+
+I numeri esatti stanno nel codice di `mockup/`: se questo documento e il mockup approvato non coincidono, vale il mockup.
+
+## 1. Che cosa è
+
+Un gioco del Lab di Mara, da solo e non dentro un altro gioco: un campetto di quartiere con quattro sport, cioè basket, calcio in porta, corsa a ostacoli e frisbee con un cane buffo. I quattro sport escono insieme.
+
+- Per bambini dai 7 anni che sanno leggere. Si gioca quando si vuole.
+- Non si perde mai. Niente monete, attese vere, pubblicità, account o dati inviati.
+- Testi in italiano. Codice, nomi dei file e identificatori in inglese.
+- Nomi, personaggi e disegni originali: niente marchi, squadre o campionati veri. "Polly Pocket" è un marchio Mattel e non si usa.
+- Nessuna informazione solo col colore o solo col suono. Si rispetta "riduci movimento". Pulsanti comodi per le dita.
+
+## 2. A che punto siamo
+
+| Parte | Stato |
+|---|---|
+| Home, scelta dello sport, scelta della modalità | approvate |
+| Basket, calcio, corsa, frisbee: tiro, regole, tre modalità ciascuno | approvati |
+| Pagine dell'album (24 figurine) e giocatore di basket | approvati |
+| Quattro premi da mangiare | approvati |
+| Buccia di banana nella corsa | costruita, **manca il parere di Mara** |
+| Nome definitivo | aperto, vedi sezione 10 |
+| Documento di design, piano, gioco definitivo | da fare |
+
+Il gioco non si inventa da capo: disegni, regole, livelli, tiro e pagine approvati si riprendono. Il codice del mockup però è nato come prova usa e getta, senza test: va riordinato e provato.
+
+## 3. Percorso e pagine
+
+Home, poi "Gioca", scelta dello sport, scelta della modalità, partita, pannello finale con "Ancora" e "Cambia modo".
+
+- **Home:** sfondo del basket (`court.webp`), logo nel cielo sotto la nuvola col sole, "Gioca" sul campo e sempre dentro lo schermo, "Torna al Lab" in alto a sinistra, schermo intero in alto a destra. Nient'altro: personaggi, cancello, sentiero e prato aggiunti da Claude sono stati tolti o rifiutati.
+- **Scelta dello sport:** sfondo del calcio senza righe dipinte, quattro cartoncini colorati sull'erba, etichetta bianca "Scegli lo sport!".
+- **Scelta della modalità:** tre cartoncini col personaggio dello sport, che deve restare dentro il cartoncino. Dove serve, dopo si sceglie Facile, Medio o Difficile.
+- **In partita:** contatore in alto, nessun pulsante di prova.
+
+## 4. Gli sport
+
+Regole comuni:
+
+- Si scrive sempre "livello", mai "tappa".
+- "A livelli": sei livelli, tentativi senza limite, livello salvato. Se c'è un livello salvato, all'ingresso si sceglie "Riprendi" o "Ricomincia".
+- Le altre due modalità chiedono prima la difficoltà e tengono un record per ogni difficoltà. Nella partita la difficoltà cresce ancora da sola.
+- Medio deve essere diverso da Facile dal primo secondo.
+- Nei "2 minuti" il tempo parte al primo tocco e l'azione in corso finisce.
+
+### Basket (approvato, d64613d)
+
+Si tocca, si tiene premuto per caricare e si rilascia per tirare. Sul computer: mouse o barra spaziatrice. La palla parte dal dito o dal puntatore, in qualsiasi punto della parte bassa del campo.
+
+- La forza è un anello intorno alla palla, senza zona verde: col canestro in movimento non serve.
+- Il canestro in movimento **non si ferma mai**, né mentre si carica né mentre la palla vola. Resta sotto le nuvole.
+- Modalità: "A livelli" (frase di Mara: "Ogni 5 canestri aumenta la difficoltà"), "10 palloni", "2 minuti".
+- Dopo un errore un animale riporta la palla. Nei "2 minuti" no, perché rallenta: la palla torna subito.
+
+### Calcio (approvato)
+
+Come il basket: si sposta la palla a destra o a sinistra, si tiene premuto, si rilascia e il tiro va dritto. Il portiere non si ferma mai. Il campo disegna le sue righe e la porta sta avanti.
+
+- Modalità: "A livelli" (5 gol per livello), "10 tiri", "2 minuti", con un portiere sempre più sveglio.
+- La sola velocità non rendeva il gioco più difficile: il portiere scivola anche verso la palla e salta.
+
+### Corsa a ostacoli (approvata, 757a308)
+
+Si tocca per saltare; tenendo premuto il salto è più lungo. Un urto fa perdere solo un momento. Ogni tanto attraversano animali, palle o cose strane.
+
+- Modalità: "A livelli" (si passa arrivando al traguardo), "Gara" (15 ostacoli, vince il tempo più basso), "2 minuti" (più ostacoli saltati).
+- Nella Gara chi salta all'ultimo momento prende uno scatto. Gli scatti si sommano e un inciampo li fa perdere.
+- L'avversario è un animale (tartaruga, gattino, coniglietto), ha gli stessi ostacoli e resta sempre visibile, sia davanti sia dietro.
+- Buccia di banana, "scivolone buffo": scivola in avanti veloce con le braccia all'aria, si siede con la buccia in testa, si rialza. Perde circa 0,37 secondi e non ci guadagna mai. C'è dal livello 1, nella Gara e nei "2 minuti".
+
+### Frisbee (approvato, 479e72b)
+
+Si tiene premuto e si rilascia per lanciare. In volo si tiene premuto per salire e si rilascia per planare. Stelle e aria che sale ricaricano la "Spinta"; alberi e aquiloni ne tolgono. Il cane corre sotto e prende sempre il disco. 100 pixel sono 1 metro.
+
+- Modalità: "A livelli" (20, 30, 40, 50, 60, 70 stelle), "Lancio lungo" (un volo solo, record in metri), "2 minuti" (stelle sommate su più lanci).
+- Il cane resta il disegno originale di Top-Pet, anche mentre corre. Non importa se non è di profilo.
+
+## 5. Ricompense
+
+Tre cose insieme: album di figurine, oggetti speciali e record. Le figurine si vincono con traguardi sui **totali di tutte le partite**, compresi gli errori buffi.
+
+I numeri sono una proposta di Claude che Mara ha visto nelle pagine approvate, senza commentarli.
+
+| Basket | Calcio | Corsa | Frisbee |
+|---|---|---|---|
+| 10 canestri | 10 gol | 100 ostacoli saltati | 1 km in tutto |
+| 100 canestri | 100 gol | 25 ostacoli abbattuti | 10 km in tutto |
+| 25 tiri sbagliati | 25 tiri fuori | tutti e 5 gli animali incontrati | 50 stelle |
+| 10 palle riportate | 25 tiri parati | 10 scontri con gli animali | 10 alberi |
+| aiuto da tutti e 6 gli animali | 5 gol di fila | 10 pozzanghere | 10 aquiloni |
+| 10 canestri in una partita | 10 gol in una partita | 10 bucce di banana ("Premio scivolone") | 50 dischi presi dal cane |
+
+Titoli, frasi e disegni: `mockup/album.js` e `mockup/stickers.js`.
+
+**Pagina completa:** quando la pagina di uno sport è piena si sblocca il suo oggetto speciale. Cambia solo l'aspetto, non il gioco.
+
+- Basket: palla anguria, intera e senza fetta disegnata.
+- Calcio: palla polpetta.
+- Frisbee: ciambella.
+- Corsa: gelati al posto degli ostacoli; la pozzanghera diventa gelato sciolto colorato.
+
+Nel mockup figurine e premi si vedono ma non si vincono ancora giocando. I premi si provano con `?treat` nell'indirizzo della partita.
+
+## 6. Disegni e personaggi
+
+- Gli sfondi sono immagini di Mara. Originali: `C:\Users\Mara\Workspace\_materiale\lab\Top Pop minigiochi\Sport` (`basket.jpeg`, `calcio.jpeg`, `home.png`, `logo.jpeg`).
+- Gli animali sono quelli di Top-Pet. Le persone sono nello stile di Rosmarino: portiere, bambina che corre, giocatore di basket.
+- `park-sky.webp` e `park-town.webp` sono 757x824: non si deformano.
+- Contorno `#23264d`. Caratteri "Bagel Fat One" e Lexend. Le licenze dei caratteri si copiano da `../fiori/site/font/`.
+
+## 7. Provato e rifiutato
+
+Non riproporre:
+
+- canestro che si ferma quando si preme; tiro a due tocchi; zona verde o stella sulla barra della forza;
+- palla che parte da un punto fisso; tiro troppo alto; canestro sopra le nuvole; campo che sembra una strada;
+- frisbee "Lancia e salta" (noiosissimo, pochi metri); cane ridisegnato di profilo;
+- cane preso dall'immagine generata; personaggi di KoKiWord;
+- icone piatte nella scelta dello sport; sole e aereo deformati;
+- avversario della corsa senza ostacoli o che sparisce dallo schermo;
+- un premio ogni due figurine (al suo posto: pagina completa).
+
+## 8. Da fare nel gioco definitivo
+
+Richieste di Mara messe da parte "per dopo":
+
+1. Corsa: il cielo si muove in modo strano e l'aereo appare al rovescio. Il cielo sta fermo; nuvole e altre cose che passano si disegnano a parte, senza ritagliarle dallo sfondo. Controllare anche il frisbee, che usa lo stesso cielo.
+2. Corsa: pappagallo grande la metà (`drawFlyer` in `mockup/hurdles-surprises.js`, da 62 a 31).
+3. Frisbee: ridisegnare il gabbiano. L'idea va bene, il disegno è "un coso bianco deforme".
+4. Cornici Console e Telefono sul computer.
+
+Parti che mancano:
+
+5. figurine, premi e record vinti davvero giocando, con salvataggio;
+6. suoni, con un modo per spegnerli;
+7. "Torna al Lab" e schermo intero funzionanti;
+8. gioco installabile e utilizzabile senza rete;
+9. test automatici;
+10. scheda per lo scaffale del Lab, col logo "TOP sports" di Mara.
+
+## 9. Regole tecniche del Lab
+
+Riferimenti da leggere e **non modificare**: `../fiori` (struttura, cornici, modalità incorporata, `integrazione/`), `../top-pet` e `../rosmarino` (installazione, `sw.js`, schermo intero).
+
+- Sito statico in `site/`, senza build né dipendenze. Test con `node --test`. ESLint come in `../rosmarino`.
+- `publish.json` con `output: "site"` e la scheda (`name`, `logo: "assets/logo-card.webp"`, `color`, `inDevelopment: true`).
+- Installabile: manifest, icone 192, 512 e 512 maskable, percorsi relativi.
+- Schermo intero sul telefono; nascosto se il gioco è installato, incorporato o se il browser non lo permette.
+- `localStorage` con chiave propria e versione.
+- Modalità incorporata: `postMessage` con prefisso proprio, versione 1 (ready, open, state, key, pause, close, error). Se incorporato, niente `localStorage` e il suono lo decide la città.
+- `integrazione/` si scrive per ultima. L'ingresso dentro Top Pop Ville **non è approvato**.
+- Scaffale: l'ordine del Lab prevede già questo gioco all'ultimo posto con lo slug `sport`. Finché il repo si chiama `sport` non serve toccare `contabo-publisher`.
+
+Vincoli, parole di Mara:
+
+- "Nessun codice definitivo prima del mio sì."
+- "Non modificare ../top-pop, ../fiori e ../top-pet."
+- "Porte da non usare né fermare: 4173, 4178, 5196, 5197, 5199. Scegline un'altra e controlla prima che sia libera." Il mockup usa la 5210.
+- "Creare il repository remoto e pubblicare: chiedimelo prima. Mai Claude come co-autore nei commit." Il repository c'è già, privato. Renderlo pubblico, pubblicare e aggiornare il server restano da chiedere.
+
+## 10. Domande aperte per Mara
+
+Una alla volta, con una proposta:
+
+1. La buccia di banana va bene così? Prova: `http://localhost:5210/hurdles.html?mode=stages`.
+2. Nome sullo scaffale e nel titolo: proposta "Lab: Top Sports", dal suo logo. Lei lo chiama "Top-sports".
+3. I numeri delle figurine nella sezione 5 vanno bene?
+4. Suoni: quali e quanto presenti.
+
+## 11. Mappa del mockup
+
+Avvio: `node mockup/serve.mjs`. Ogni file nuovo va aggiunto all'elenco `FILES` in `serve.mjs`, poi si riavvia, altrimenti risponde 404.
+
+| File | Contenuto |
+|---|---|
+| `index.html`, `home.*` | home e scelta dello sport (`#parco`) |
+| `modes.js`, `*-modes.html` | scelta della modalità |
+| `match.js`, `scoreboard.js` | regole delle modalità, contatore e pannello finale |
+| `basket-rules.js`, `shot.js`, `game.js`, `ball-return.js` | basket |
+| `football-rules.js`, `football-shot.js`, `football-game.js` | calcio |
+| `hurdles-rules.js`, `hurdles-run.js`, `hurdles-game.js`, `hurdles-surprises.js` | corsa |
+| `frisbee-rules.js`, `frisbee-throw.js`, `frisbee-game.js` | frisbee |
+| `album.*`, `stickers.js` | album e figurine |
+| `treats.*`, `treats-page.js` | premi |
+| `player.js`, `sports.js` | giocatore di basket, icone degli sport |
+| `art/pet.js` | animali di Top-Pet, chiusi in una funzione per non scontrarsi con gli altri nomi |
+
+Trappole già incontrate:
+
+- Canestro e portiere accumulano la loro fase e si avvicinano piano al nuovo movimento: così un cambio di difficoltà non li fa saltare di colpo.
+- Nel frisbee la velocità massima del cane deve superare quella del disco, altrimenti la presa avviene lontano da lui.
+- Dopo una banana servono 0,6 secondi liberi in più, così l'ostacolo dopo si può sempre evitare.
+- Le simulazioni non misurano i riflessi: la difficoltà la decide la prova di Mara.
+- Claude non ha mai provato il gioco su un telefono vero.
