@@ -22,6 +22,8 @@ const OUTCOMES = {
 };
 
 const loadPicture = (source) => Object.assign(new Image(), { src: source });
+const SCENE = { ratio: 757 / 1300, baseline: 848 / 1300 };
+const scenery = loadPicture("art/pitch.webp");
 const keeperPictures = { ready: loadPicture("art/keeper-ready.svg"), save: loadPicture("art/keeper-save.svg") };
 
 let pace = "still";
@@ -123,26 +125,14 @@ function line(points, width, color) {
 }
 
 function drawField() {
-  const { width, height, scale } = view;
-  pen.fillStyle = "#4fbfe6";
-  pen.fillRect(0, 0, width, height);
-  pen.fillStyle = "#ffffff";
-  [[0.2, 0.08, 26], [0.27, 0.06, 34], [0.35, 0.085, 24], [0.75, 0.125, 24], [0.83, 0.105, 32]].forEach(([x, y, r]) => {
-    pen.beginPath(); pen.arc(width * x, height * y, r * scale, 0, 7); pen.fill();
-  });
-  const back = project(0, 0, 13);
-  [["#ff9d6c", 0, 150], ["#ffdf85", 0.2, 115], ["#f9a8c9", 0.38, 170], ["#8fd3c7", 0.6, 125], ["#c3a6f0", 0.78, 160]].forEach(([color, left, tall]) => {
-    pen.fillStyle = color;
-    pen.fillRect(width * left, back.y - tall * scale, width * 0.24, tall * scale);
-  });
-  pen.fillStyle = "#7ccf4f";
-  pen.fillRect(0, back.y - 16 * scale, width, height);
+  const { width, height } = view;
   pen.fillStyle = "#6fc044";
-  [[-1.2, 0.6], [2.4, 4.2], [6, 7.8]].forEach(([near, far]) => {
-    const top = project(0, 0, far).y;
-    pen.fillRect(0, top, width, project(0, 0, near).y - top);
-  });
+  pen.fillRect(0, 0, width, height);
   const { z } = Kick.GOAL;
+  const baseline = project(0, 0, z).y;
+  const tall = Math.max(width / SCENE.ratio, baseline / SCENE.baseline, (height - baseline) / (1 - SCENE.baseline));
+  const wide = tall * SCENE.ratio;
+  if (scenery.complete) pen.drawImage(scenery, (width - wide) / 2, baseline - tall * SCENE.baseline, wide, tall);
   line([[-6, 0, z], [6, 0, z]], 4, "#ffffff");
   line([[-3.3, 0, z], [-3.3, 0, 4], [3.3, 0, 4], [3.3, 0, z]], 4, "#ffffff");
 }
