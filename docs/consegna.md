@@ -24,7 +24,9 @@ Un gioco del Lab di Mara, da solo e non dentro un altro gioco: un campetto di qu
 | Quattro premi da mangiare | approvati |
 | Buccia di banana nella corsa | approvata |
 | Nome definitivo | "Top-Sports" |
-| Documento di design, piano, gioco definitivo | da fare |
+| Documento di design (`docs/superpowers/specs/2026-12-28-top-sports-design.md`) | approvato il 28 dicembre 2026 |
+| Piano di costruzione (`docs/superpowers/plans/2026-12-28-top-sports.md`) | scritto, da approvare |
+| Gioco definitivo | da fare, dopo il sì al piano |
 
 Il gioco non si inventa da capo: disegni, regole, livelli, tiro e pagine approvati si riprendono. Il codice del mockup però è nato come prova usa e getta, senza test: va riordinato e provato.
 

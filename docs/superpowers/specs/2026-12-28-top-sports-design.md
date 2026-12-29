@@ -1,6 +1,6 @@
 # Top-Sports: documento di design del gioco definitivo
 
-28 dicembre 2026. Compito SPO-1. Stato: **da approvare da Mara**.
+28 dicembre 2026. Compito SPO-1. Stato: **approvato da Mara il 28 dicembre 2026**.
 
 Come leggerlo:
 
@@ -245,10 +245,11 @@ Pannelli: figura a sinistra, testo e pulsanti a destra
 
 - La scena si scala sull'altezza, come già fa il codice del mockup, e lo spazio in più a destra e a sinistra mostra altro sfondo.
 - `court.webp` (782x1264) e `pitch.webp` (757x1300) sono verticali. In una Console di 1050x656 `court.webp` diventa alta circa 1697 pixel: ne restano fuori circa 844 in alto e 261 in basso, e il campo dipinto risulta circa il doppio rispetto a canestro e palla. Resta allineata solo la linea di fondo. Nel calcio il disegno si adatta allo stesso modo. Sono calcoli fatti sul codice, non ancora visti in un browser.
-- Per questo basket e calcio in Console usano due sfondi orizzontali nuovi, preparati da Mara prima della prima parte. In Telefono restano quelli di oggi. [Mara]
-  - Formato 21:9, almeno 2520x1080. Va bene anche 16:9, almeno 1920x1080, ma su un telefono girato si taglia di più in alto e in basso. Le cose importanti stanno nella parte centrale larga 16:9. [Scelta di Claude]
-  - Basket: il campo arancione comincia a circa il 75% dell'altezza, contando dall'alto. Le nuvole stanno nel 18% più alto, perché il tabellone arriva fino al 20% circa.
-  - Calcio: il prato comincia a circa il 63% dell'altezza. La porta copre il centro tra il 44% e il 71%, quindi lì lo sfondo resta semplice.
+- Per questo basket e calcio in Console usano due sfondi orizzontali nuovi, preparati e consegnati da Mara: `basket-largo.jpg` e `calcio-largo.jpg`, 1493x640. In Telefono restano quelli di oggi. [Mara]
+  - Il campo arancione comincia alla riga 530, cioè all'83% dell'altezza; il prato alla riga 508, cioè al 79%. Misure prese sui pixel. Nel gioco il terreno comincia più in alto: al 75% della scena nel basket e al 63% nel calcio.
+  - Quindi il codice appoggia il bordo del disegno a quell'altezza, taglia lì il disegno e dipinge tutto il terreno sotto. Le strisce in prospettiva del prato dipinto non si usano. [Scelta di Claude]
+  - Con H altezza della scena, il disegno è largo circa 2,11 H nel basket e 1,85 H nel calcio: copre la Console (1,6 H). Su un telefono girato (844x390) si ingrandisce fino a riempire la larghezza: il basket perde in alto circa il 2% della scena, il calcio circa il 10%, e il sole del calcio resta tagliato. Provato solo con il disegno e un colore piatto, senza canestro né porta.
+  - Le nuvole del basket arrivano al 20% circa dell'altezza, dove comincia il tabellone: si controlla nella prima parte che il canestro resti sotto.
   - Nessuna riga dipinta: in Console le righe del basket le disegna il codice, con la stessa forma e gli stessi colori di oggi, come fa già il calcio. Un disegno generato non le metterebbe mai nel punto giusto sotto il canestro. [Scelta di Claude]
 - Un telefono vero girato in orizzontale usa la stessa disposizione larga. Il minimo giocabile è 598x360: la Console più piccola possibile, in una finestra di 1120x560, misura 598x374. [Scelta di Claude]
 - In verticale il minimo è 360x560: il Telefono più piccolo possibile, in una finestra alta 650, misura 360x574. [Scelta di Claude]
@@ -394,11 +395,11 @@ Mara prova ogni parte, in Telefono e in Console, prima che cominci la successiva
 
 ## 17. Risposte di Mara e cose da provare
 
-Il 28 dicembre 2026 Mara ha approvato: album e altoparlante nelle barre di scelta (sezione 5), comandi in Console (7), sfondi orizzontali da preparare subito (8), annuncio della figurina e premio che si spegne (9), ordine di costruzione (16).
+Il 28 dicembre 2026 Mara ha approvato: album e altoparlante nelle barre di scelta (sezione 5), comandi in Console (7), sfondi orizzontali (8), annuncio della figurina e premio che si spegne (9), ordine di costruzione (16).
 
 Restano da vedere o provare, durante la costruzione:
 
-1. i due sfondi orizzontali, prima del basket;
+1. i due sfondi orizzontali, già consegnati: l'inquadratura e il terreno dipinto dal codice (basket nella prima parte, calcio nella seconda);
 2. l'aspetto in Console, sport per sport;
 3. il nuovo cielo di corsa e frisbee;
 4. le icone e il colore della scheda;
