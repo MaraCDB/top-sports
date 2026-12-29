@@ -292,13 +292,13 @@ assert.deepEqual(frameSize({ width: 560, height: 650 }, 'phone'), { width: 360, 
 
 **File:** crea `site/art/{sky.js,park-town.webp}`, `test/sky.test.js`; estendi `tools/pictures.mjs`. Riferimento per le forme: `mockup/art/park-sky.webp`.
 
-**Produce:** `skyThings(time, view, isCalm) -> { sun, clouds, plane }` con posizioni e verso; `drawSky(pen, view, { time, isCalm })`; `townTiles(distance, view) -> { x, isMirrored }[]`.
+**Produce:** `skyThings(time, view, isCalm) -> { sun, clouds }` con le posizioni; `drawSky(pen, view, { time, isCalm })`; `townTiles(distance, view) -> { x, isMirrored }[]`.
 
 **Valori:** sfumatura, su un'altezza di 824: 5 `#4cbee5`, 100 `#4ac1e8`, 200 `#51c2e7`, 300 `#83d9f5`, 360 `#a1e2f3`, da 400 in giù `#b0e9fa`. `park-town.webp` (757x824) ha già il cielo trasparente: basta cancellare un uccello (x 170-210, y 362-400), l'altro (x 474-506, y 310-325) e il fumo (x 506-578, y 311-357) senza toccare tetti e camini.
 
 - [ ] Pulisci il parco e guarda il risultato ingrandito: niente residui, camini e grattacieli interi.
-- [ ] Scrivi il cielo: sole fermo; nuvole a 4-8 unità al secondo; aereo verso destra, col muso avanti e lo striscione dietro, a circa 25 unità al secondo. Niente aquilone né uccelli.
-- [ ] Test: il sole ha la stessa posizione in ogni momento; l'aereo avanza sempre verso destra e rientra da sinistra fuori dallo schermo; con `isCalm` niente si muove; `townTiles` copre tutta la larghezza a 404x824, 1050x656 e 844x390 e alterna dritto e specchio.
+- [ ] Scrivi il cielo: sole fermo; nuvole a 4-8 unità al secondo. Niente aereo (tolto da Mara il 29 dicembre 2026), aquilone né uccelli.
+- [ ] Test: il sole ha la stessa posizione in ogni momento; le nuvole rientrano da fuori dallo schermo; con `isCalm` niente si muove; `townTiles` copre tutta la larghezza a 404x824, 1050x656 e 844x390 e alterna dritto e specchio.
 - [ ] Commit `feat: add the still sky`. **Mostra a Mara il cielo da solo, con il parco che scorre, e aspetta il suo sì** prima del compito 13. Il compito 12 può andare avanti.
 
 ### Compito 12: corsa, regole, fisica e partita

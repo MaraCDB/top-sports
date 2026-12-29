@@ -123,6 +123,7 @@ Non riproporre:
 - frisbee "Lancia e salta" (noiosissimo, pochi metri); cane ridisegnato di profilo;
 - cane preso dall'immagine generata; personaggi di KoKiWord;
 - icone piatte nella scelta dello sport; sole e aereo deformati;
+- aereo nel cielo di corsa e frisbee: ridisegnato e poi tolto del tutto (Mara, 29 dicembre 2026);
 - avversario della corsa senza ostacoli o che sparisce dallo schermo;
 - un premio ogni due figurine (al suo posto: pagina completa).
 

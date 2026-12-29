@@ -5,8 +5,6 @@ import { drawSky, drawTown, parkView, skyThings, townTiles } from '../site/art/s
 const VIEWS = [[404, 824], [1050, 656], [390, 844], [844, 390], [360, 520]].map(([width, height]) => ({ width, height }));
 const TILE = (757 * 440) / 824;
 const CLOUD_WIDTHS = { big: 286, long: 252, small: 124 };
-const BANNER_END = 93;
-const PROPELLER = 38.5;
 const STEP = 0.5;
 const MOMENTS = Array.from({ length: 1600 }, (_, index) => index * STEP);
 
@@ -44,26 +42,6 @@ test('the sun never moves and stays whole above the roofs', () => {
   });
 });
 
-test('the plane always flies to the right and comes back from beyond the left side', () => {
-  VIEWS.forEach((view) => {
-    const { width } = parkView(view);
-    let returns = 0;
-    MOMENTS.slice(1).forEach((time) => {
-      const before = skyThings(time - STEP, view, false).plane;
-      const { x, scale, direction } = skyThings(time, view, false).plane;
-      assert.equal(direction, 1);
-      if (x > before.x) {
-        assert.ok(Math.abs(x - before.x - 25 * STEP) < 1e-6);
-        return;
-      }
-      returns += 1;
-      assert.ok(before.x - BANNER_END * scale > width);
-      assert.ok(x + PROPELLER * scale < 25 * STEP);
-    });
-    assert.ok(returns > 0);
-  });
-});
-
 test('the clouds drift at 4 to 8 units a second and come back from out of sight', () => {
   VIEWS.forEach((view) => {
     const { width } = parkView(view);
@@ -85,13 +63,10 @@ test('the clouds drift at 4 to 8 units a second and come back from out of sight'
   });
 });
 
-test('with reduced motion nothing moves and the whole plane is in sight', () => {
+test('with reduced motion nothing moves', () => {
   VIEWS.forEach((view) => {
-    const { width } = parkView(view);
     const still = skyThings(0, view, true);
     [1, 37.5, 400].forEach((time) => assert.deepEqual(skyThings(time, view, true), still));
-    const { x, scale } = still.plane;
-    assert.ok(x - BANNER_END * scale > 0 && x + PROPELLER * scale < width);
   });
 });
 

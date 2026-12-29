@@ -182,7 +182,7 @@ File: `frisbee-rules.js`, `frisbee-throw.js`, `frisbee-game.js`.
 1. **Cielo di corsa e frisbee.**
    - Nel mockup `park-sky.webp` sta fermo. Quello che scorre è `park-town.webp`, disegnato una volta dritto e una volta allo specchio perché i bordi combacino. Dentro ha due uccelli e il fumo di un camino: scorrono con le case e una volta sì e una no sono al contrario. È questo il cielo che "si muove in modo strano".
    - L'aereo al contrario: la causa certa non è stata trovata. È dipinto in `park-sky.webp` con il muso a sinistra, mentre la bambina corre verso destra: è la spiegazione più probabile.
-   - Nel gioco definitivo il cielo è uno sfondo fermo e pulito, disegnato dal codice con gli stessi colori. Nuvole, sole e aereo si ridisegnano a parte in `art/sky.js`, non ritagliati. Il sole sta fermo; nuvole e aereo passano piano; l'aereo vola verso destra, col muso avanti. Con "riduci movimento" stanno fermi.
+   - Nel gioco definitivo il cielo è uno sfondo fermo e pulito, disegnato dal codice con gli stessi colori. Nuvole e sole si ridisegnano a parte in `art/sky.js`, non ritagliati. Il sole sta fermo; le nuvole passano piano. Con "riduci movimento" stanno ferme. L'aereo non c'è più: tolto da Mara il 29 dicembre 2026.
    - Aquilone e uccelli non restano nel cielo: nel frisbee aquiloni e gabbiano sono cose da evitare o da toccare, e sullo sfondo confonderebbero. [Scelta di Claude]
    - `park-town.webp` si usa in una copia senza uccelli e senza fumo, nelle stesse proporzioni (757x824), e continua a scorrere alternando dritto e specchio.
    - Mara vede il nuovo cielo prima che diventi definitivo.

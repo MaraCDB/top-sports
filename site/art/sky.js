@@ -8,7 +8,6 @@ const TILE = TOWN.width * UNITS;
 const COLORS = [[5, '#4cbee5'], [100, '#4ac1e8'], [200, '#51c2e7'], [300, '#83d9f5'], [360, '#a1e2f3'], [400, '#b0e9fa']];
 const SIZE = { sky: 230, least: 1, most: 1.4 };
 const SUN = { place: 0.27, height: 0.42, radius: 36, rays: 12, outline: 67 };
-const PLANE = { height: 0.82, scale: 0.82, speed: 25, nose: 40, tail: 94, pause: 180, start: 0.78 };
 
 const CLOUDS = {
   big: {
@@ -98,8 +97,8 @@ function cloudsIn({ kinds, bottom, speed, spacing, start }, time, { width, size,
 }
 
 /**
- * Where things are in the sky after `time` seconds, in world units: the centre of the sun, the lower left corner of
- * each cloud, the middle of the plane, whose `direction` is 1 because it flies to the right.
+ * Where things are in the sky after `time` seconds, in world units: the centre of the sun and the lower left corner of
+ * each cloud.
  */
 export function skyThings(time, view, isCalm) {
   const { width, top } = parkView(view);
@@ -107,13 +106,9 @@ export function skyThings(time, view, isCalm) {
   const size = Math.min(SIZE.most, Math.max(SIZE.least, sky / SIZE.sky));
   const heightAt = (place) => top + place * sky;
   const moment = isCalm ? 0 : time;
-  const scale = PLANE.scale * size;
-  const span = width + (PLANE.nose + PLANE.tail) * scale + PLANE.pause;
-  const entry = -PLANE.nose * scale;
   return {
     sun: { x: SUN.place * width, y: heightAt(SUN.height), radius: SUN.radius * size },
     clouds: LANES.flatMap((lane) => cloudsIn(lane, moment, { width, size, heightAt })),
-    plane: { x: wrap(PLANE.start * width + PLANE.speed * moment, span) + entry, y: heightAt(PLANE.height), scale, direction: 1 },
   };
 }
 
@@ -197,76 +192,15 @@ function drawCloud(pen, { kind, x, y, scale }) {
   pen.restore();
 }
 
-const PLANE_LINE = 1.5;
-const RED = '#e4617e';
-
-function drawBanner(pen) {
-  pen.beginPath();
-  pen.moveTo(-34, 0);
-  pen.lineTo(-45, -4);
-  pen.lineWidth = PLANE_LINE;
-  pen.strokeStyle = INK;
-  pen.stroke();
-  paintShape(pen, '#fde6b4', () => {
-    pen.moveTo(-45, -5);
-    pen.bezierCurveTo(-58, -10, -72, 1, -90, -7);
-    pen.lineTo(-86, 0);
-    pen.lineTo(-92, 6);
-    pen.bezierCurveTo(-74, 13, -60, 2, -45, 7);
-    pen.closePath();
-  }, PLANE_LINE);
-}
-
-function traceFuselage(pen) {
-  pen.moveTo(26, -10);
-  pen.quadraticCurveTo(8, -14, -14, -8);
-  pen.lineTo(-23, -7);
-  pen.quadraticCurveTo(-27, -15, -31, -15);
-  pen.quadraticCurveTo(-33, -14, -31, -3);
-  pen.quadraticCurveTo(-18, 9, 4, 9);
-  pen.lineTo(24, 9);
-  pen.bezierCurveTo(35, 7, 36, -7, 26, -10);
-  pen.closePath();
-}
-
-function drawPlane(pen, { x, y, scale, direction }) {
-  const oval = (color, [centre, middle, width, height, turn], line = PLANE_LINE) =>
-    paintShape(pen, color, () => pen.ellipse(centre, middle, width, height, turn, 0, FULL), line);
-  pen.save();
-  pen.translate(x, y);
-  pen.scale(scale * direction, scale);
-  drawBanner(pen);
-  oval('#ffffff', [6, 13, 3.6, 3.6, 0]);
-  oval('#c9ecf7', [35.5, -7, 1.9, 6.5, 0], 1.2);
-  oval('#c9ecf7', [35.5, 6, 1.9, 6.5, 0], 1.2);
-  paintShape(pen, '#fdf7fb', () => traceFuselage(pen));
-  pen.save();
-  pen.clip();
-  paintShape(pen, '#f7c6d3', () => pen.ellipse(-4, 13, 44, 10, 0.05, 0, FULL));
-  paintShape(pen, RED, () => pen.ellipse(29, 0, 7, 14, 0, 0, FULL), PLANE_LINE);
-  pen.restore();
-  pen.beginPath();
-  traceFuselage(pen);
-  pen.lineWidth = PLANE_LINE;
-  pen.strokeStyle = INK;
-  pen.stroke();
-  oval('#fde6b4', [34.5, -0.5, 2.6, 2.6, 0], 1.2);
-  oval(RED, [20, -11, 8, 3.6, -0.1]);
-  oval(RED, [-30, 0, 6.5, 2.6, -0.3]);
-  [15, 6.5, -2].forEach((centre) => oval('#aee6f7', [centre, -4, 3, 3, 0], 1.2));
-  oval(RED, [-3, 8, 15, 4.6, -0.38]);
-  pen.restore();
-}
-
 function enterWorld(pen, { scale, top }) {
   pen.scale(scale, scale);
   pen.translate(0, -top);
 }
 
-/** Paints the still sky over a whole canvas of `view` pixels, then the sun, the clouds and the plane after `time` seconds. */
+/** Paints the still sky over a whole canvas of `view` pixels, then the sun and the clouds after `time` seconds. */
 export function drawSky(pen, view, { time, isCalm }) {
   const world = parkView(view);
-  const { sun, clouds, plane } = skyThings(time, view, isCalm);
+  const { sun, clouds } = skyThings(time, view, isCalm);
   pen.save();
   enterWorld(pen, world);
   const shade = pen.createLinearGradient(0, 0, 0, WORLD.wall);
@@ -275,7 +209,6 @@ export function drawSky(pen, view, { time, isCalm }) {
   pen.fillRect(0, world.top, world.width, world.height);
   drawSun(pen, sun);
   clouds.forEach((cloud) => drawCloud(pen, cloud));
-  drawPlane(pen, plane);
   pen.restore();
 }
 
