@@ -1,0 +1,249 @@
+import { playerUrl } from './art/player.js';
+import { connectControls, createControls, nextFocus } from './controls.js';
+import { createFrame } from './frame.js';
+import { applyEvent } from './progress.js';
+import { describeEnding } from './rules.js';
+import { hasTreat } from './save.js';
+import { element, icon } from './screens/dom.js';
+import { showHome } from './screens/home.js';
+import { showMatch } from './screens/match.js';
+import { showModes } from './screens/modes.js';
+import { createPanel, difficultyPanel, endingPanel, openingChoice, pausePanel, resumePanel } from './screens/panel.js';
+import { showSports } from './screens/sports.js';
+import { createSounds, endingSound, soundFor } from './sounds.js';
+import { SPORT_PARTS } from './sports/index.js';
+
+const SPEAKER = '<path d="M4 9h4l5-4v14l-5-4H4z"/>';
+const SPEAKER_ON = icon(`${SPEAKER}<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>`);
+const SPEAKER_OFF = icon(`${SPEAKER}<path d="m16 9 6 6M22 9l-6 6"/>`);
+
+/** The pages open after going forward to a new one or back; the first one is never closed. */
+export function navigate(stack, action) {
+  if (action.type === 'open') return [...stack, action.page];
+  return stack.length > 1 ? stack.slice(0, -1) : stack;
+}
+
+/** Counts a match event, schedules the save and plays its sound, in this order. */
+export function recordEvent({ state, sportId, event, keeper, sounds }) {
+  const counted = applyEvent(state, sportId, event);
+  keeper.schedule(counted.state);
+  sounds.play(soundFor(event));
+  return counted;
+}
+
+const pictureOf = (texts, pose) => texts.picture?.(pose) ?? playerUrl(pose);
+
+/** Starts the game inside `root`; `keeper` reads and writes the save like `createStorage`. */
+export function createGame({ root, keeper, random, isEmbedded }) {
+  const document = root.ownerDocument;
+  const window = document.defaultView;
+  const box = element(document, 'main', { className: 'screen' });
+  const overlay = element(document, 'div', { className: 'panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'panel-title', tabindex: '-1', hidden: true });
+  const canvas = element(document, 'canvas');
+  const speaker = element(document, 'button', { type: 'button', className: 'tag speaker' });
+  root.replaceChildren(box, overlay);
+  const panel = createPanel(overlay, { behind: box });
+  const sounds = createSounds({ random });
+  const controls = createControls({ send, isPlaying });
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let state = keeper.read();
+  let stack = [{ name: 'home' }];
+  let screen = null;
+
+  const PAGES = {
+    home: () => showHome(box, { isEmbedded, onPlay: () => openPage({ name: 'sports' }) }),
+    sports: () => showSports(box, { parts: SPORT_PARTS, speaker, onHome: leavePage, onPick: (sport) => openPage({ name: 'modes', sport }) }),
+    modes: ({ sport }) => {
+      const { texts } = SPORT_PARTS[sport];
+      return showModes(box, { modes: texts.modes, pictureOf: (pose) => pictureOf(texts, pose), speaker, onBack: leavePage, onPick: (mode) => chooseMode(sport, mode) });
+    },
+    match: startMatch,
+  };
+
+  function render() {
+    controls.releaseAll();
+    screen?.leave?.();
+    panel.close();
+    const page = stack.at(-1);
+    box.className = `screen ${page.name}-page`;
+    box.dataset.sport = page.sport ?? '';
+    screen = PAGES[page.name](page);
+    screen.layout?.();
+  }
+
+  function openPage(page) {
+    stack = navigate(stack, { type: 'open', page });
+    if (!isEmbedded) window.history.pushState({ depth: stack.length }, '');
+    render();
+  }
+
+  function replacePage(page) {
+    stack = navigate(navigate(stack, { type: 'back' }), { type: 'open', page });
+    render();
+  }
+
+  function leavePage() {
+    if (stack.length === 1) return;
+    if (!isEmbedded) return window.history.back();
+    stack = navigate(stack, { type: 'back' });
+    render();
+  }
+
+  function followHistory({ state: entry }) {
+    const depth = entry?.depth ?? 1;
+    if (depth > stack.length) return window.history.go(stack.length - depth);
+    if (depth === stack.length) return;
+    while (stack.length > depth) stack = navigate(stack, { type: 'back' });
+    render();
+  }
+
+  function ask(texts, spec, back) {
+    panel.openPanel({ ...spec, picture: pictureOf(texts, spec.pose), back });
+  }
+
+  function chooseMode(sport, mode) {
+    const { texts } = SPORT_PARTS[sport];
+    const { stage, records } = state.sports[sport];
+    const start = (choice) => openPage({ name: 'match', sport, mode, ...choice });
+    const choice = openingChoice({ mode, stage });
+    if (choice === 'start') start({ stage: 0 });
+    else if (choice === 'resume') ask(texts, resumePanel({ texts, stage, onChoose: (chosen) => start({ stage: chosen }) }));
+    else ask(texts, difficultyPanel({ texts, records, mode, onChoose: (difficulty) => start({ difficulty }) }));
+  }
+
+  function startMatch(page) {
+    const { sport, mode, stage, difficulty } = page;
+    const part = SPORT_PARTS[sport];
+    const { texts } = part;
+    const stickers = [];
+    let hasNewTreat = false;
+
+    function count(event) {
+      const counted = recordEvent({ state, sportId: sport, event, keeper, sounds });
+      state = counted.state;
+      stickers.push(...counted.stickers);
+      hasNewTreat ||= counted.treat;
+      return counted;
+    }
+
+    function finish(result) {
+      const event = result.isStage ? { type: 'stageWon', stage } : { type: 'end', mode, difficulty, score: result.score };
+      const { previousRecord } = count(event);
+      const difficultyName = texts.difficulties.find(({ id }) => id === difficulty)?.name;
+      const ending = describeEnding({ result, best: previousRecord, texts, mode, stage, difficultyName });
+      sounds.play(endingSound({ hasTreat: hasNewTreat, hasSticker: stickers.length > 0, isSuccess: result.isStage || ending.isRecord }));
+      controls.releaseAll();
+      const onAgain = () => replacePage(result.isStage ? { ...page, stage: result.isLastStage ? 0 : stage + 1 } : page);
+      const onChoose = (chosen) => replacePage({ ...page, difficulty: chosen });
+      const onDifficulty = () => ask(texts, difficultyPanel({ texts, records: state.sports[sport].records, mode, onChoose }), leavePage);
+      ask(texts, endingPanel({ ending, mode, onAgain, onDifficulty, onModes: leavePage }), leavePage);
+    }
+
+    const settings = { mode, stage, difficulty, random, isCalm: calm.matches, hasTreat: hasTreat(state, sport), emit: count };
+    return showMatch(box, { canvas, part, settings, onBack: leavePage, onEnd: finish });
+  }
+
+  function isPlaying() {
+    return Boolean(screen?.isPlaying?.()) && !panel.isOpen();
+  }
+
+  function pause() {
+    if (!isPlaying()) return;
+    controls.releaseAll();
+    screen.pause();
+    const { resume } = screen;
+    const { texts } = SPORT_PARTS[stack.at(-1).sport];
+    ask(texts, pausePanel({ onResume: resume, onLeave: leavePage }), resume);
+  }
+
+  function choices() {
+    const area = panel.isOpen() ? overlay : box;
+    return [...area.querySelectorAll('button:not(:disabled), a[href]')].filter(
+      (node) => node.getClientRects().length > 0 && window.getComputedStyle(node).visibility !== 'hidden',
+    );
+  }
+
+  function dropChoice() {
+    root.querySelector('.is-chosen')?.classList.remove('is-chosen');
+  }
+
+  function choose(node) {
+    dropChoice();
+    node.classList.add('is-chosen');
+    node.focus();
+  }
+
+  function firstChoice(shown) {
+    return shown.find((node) => !node.closest('.bar, .top')) ?? shown[0];
+  }
+
+  function moveChoice(direction) {
+    const shown = choices();
+    if (!shown.length) return;
+    const current = shown.indexOf(document.activeElement);
+    const rectangles = shown.map((node) => node.getBoundingClientRect());
+    choose(current < 0 ? firstChoice(shown) : shown[nextFocus(rectangles, current, direction)]);
+  }
+
+  function confirmChoice() {
+    const shown = choices();
+    if (shown.includes(document.activeElement)) document.activeElement.click();
+    else if (shown.length) choose(firstChoice(shown));
+  }
+
+  function goBack() {
+    if (panel.isOpen()) panel.back();
+    else if (isPlaying()) pause();
+    else leavePage();
+  }
+
+  function send(command) {
+    if (command.type === 'move') moveChoice(command.direction);
+    else if (command.type === 'confirm') confirmChoice();
+    else if (command.type === 'back') goBack();
+    else if (!screen?.match) return;
+    else if (command.type === 'aim') screen.aim(command.point);
+    else if (command.type === 'steer') screen.match.steer(command.direction, command.isDown);
+    else screen.match[command.type]();
+  }
+
+  function relayout() {
+    root.dataset.shape = root.clientWidth > root.clientHeight ? 'wide' : 'tall';
+    screen?.layout?.();
+  }
+
+  speaker.addEventListener('click', () => turnSound(!state.isSoundOn));
+
+  function showSound() {
+    speaker.innerHTML = state.isSoundOn ? SPEAKER_ON : SPEAKER_OFF;
+    speaker.setAttribute('aria-label', state.isSoundOn ? 'Suoni accesi' : 'Suoni spenti');
+    sounds.turn(state.isSoundOn);
+  }
+
+  function turnSound(isSoundOn) {
+    state = { ...state, isSoundOn };
+    keeper.schedule(state);
+    showSound();
+  }
+
+  for (const type of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(type, () => sounds.wake(), { capture: true });
+  document.addEventListener('pointerdown', (event) => {
+    if (!event.target.closest('[data-button]')) dropChoice();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'hidden') return;
+    pause();
+    keeper.flush();
+  });
+  window.addEventListener('pagehide', () => keeper.flush());
+  if (!isEmbedded) {
+    window.history.replaceState({ depth: 1 }, '');
+    window.addEventListener('popstate', followHistory);
+    createFrame({ root: document.body, onResize: relayout });
+  }
+  connectControls(controls, { field: canvas, root: document.body, page: window });
+  new window.ResizeObserver(relayout).observe(root);
+  showSound();
+  relayout();
+  render();
+}
