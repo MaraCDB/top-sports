@@ -37,7 +37,8 @@ export function drawWatermelon(pen, radius) {
   pen.restore();
 }
 
-function paintShape(pen, fill, trace, line = 0) {
+/** Fills the shape that `trace` adds to the path and, when `line` is not 0, outlines it in ink with that width. */
+export function paintShape(pen, fill, trace, line = 0) {
   pen.beginPath();
   trace();
   pen.fillStyle = fill;
