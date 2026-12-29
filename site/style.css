@@ -268,6 +268,13 @@ button {
     linear-gradient(#4cbee5 20%, #4ac1e8 28%, #51c2e7 37%, #83d9f5 46%, #a1e2f3 52%, #b0e9fa 55%);
 }
 
+.modes-page[data-sport="frisbee"] {
+  background:
+    linear-gradient(#23264d 0 2px, #a2e36c 0 9px, #84d150 0) bottom / 100% 26% no-repeat,
+    url("art/park-corner.webp") center bottom 38% / auto 36% repeat-x,
+    linear-gradient(#4cbee5 5%, #4ac1e8 16%, #51c2e7 32%, #83d9f5 47%, #a1e2f3 57%, #b0e9fa 63%);
+}
+
 .top {
   display: flex;
   justify-content: space-between;

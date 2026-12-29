@@ -15,6 +15,9 @@ const DIFFICULTIES = [
   { id: 'hard', name: 'Difficile', course: { pace: 1.4, gap: 0.9, drain: 1.5, deck: ['tree', 'kite', 'gate', 'tree', 'kite', 'gate', 'breeze', 'gull'] } },
 ];
 
+const picture = (name) => `art/dog-${name}.webp`;
+const PICTURES = { ready: picture('ready'), hold: picture('ready'), run: picture('run'), win: picture('win'), spin: picture('spin'), shock: picture('shock') };
+
 export const frisbeeTexts = {
   modes: [
     { mode: 'stages', name: 'A livelli', rule: 'Prendi le stelle per passare di livello', pose: 'ready', color: '#7eda57', badge: '1 · 2 · 3' },
@@ -26,6 +29,7 @@ export const frisbeeTexts = {
   stages: STAGES,
   allStagesDone: 'Hai domato anche il volo scatenato',
   noneMade: 'Il cane se la ride! Ci riprovi?',
+  picture: (pose) => PICTURES[pose],
   fieldLabel: 'Parco: tieni premuto e rilascia per lanciare, poi tieni premuto per salire',
   showScore: (mode, score) => (mode === 'long' ? `${score} m` : String(score)),
 };

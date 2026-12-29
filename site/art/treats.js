@@ -131,6 +131,28 @@ export function drawMeatball(pen, radius) {
   pen.restore();
 }
 
+const SPRINKLES = [
+  [-16, -2, 0.5, '#ffffff'], [-10, -6, -0.4, '#ffe14d'], [-9, 2, 0.9, '#6cd4ff'], [0, -7.6, 0.2, '#ffffff'],
+  [9, -6, 0.6, '#6cd4ff'], [16, -2.4, -0.5, '#ffe14d'], [9, 2.2, -0.7, '#ffffff'], [0, 3, 0.1, '#ffe14d'],
+];
+
+/** Draws a flying doughnut, the frisbee prize, centred on the origin and as wide as the disc. */
+export function drawDoughnut(pen) {
+  paintOval(pen, '#e9a552', 0, 1.5, 25, 10, 3);
+  paintShape(pen, '#ff7fb6', () => {
+    pen.moveTo(-23, -1);
+    pen.bezierCurveTo(-20, -11.5, 20, -11.5, 23, -1);
+    pen.quadraticCurveTo(21, 5, 16, 3.4);
+    pen.quadraticCurveTo(12, 8.6, 7, 5.4);
+    pen.quadraticCurveTo(1, 9.4, -5, 5.6);
+    pen.quadraticCurveTo(-11, 8.4, -15, 3.6);
+    pen.quadraticCurveTo(-21, 5, -23, -1);
+  }, 1.6);
+  paintOval(pen, INK, 0, -2.6, 7.5, 2.6);
+  paintOval(pen, '#e9a552', 0, -1.6, 5.6, 1.4);
+  SPRINKLES.forEach(([x, y, turn, color]) => paintOval(pen, color, x, y, 2.2, 0.95, 0, turn));
+}
+
 const SCOOPS = [{ fill: '#fff0c9', shine: '#ffffff' }, { fill: '#7a4a2c', shine: '#b07a52' }, { fill: '#ff8fb8', shine: '#ffd3e4' }];
 export const MELTED_COLORS = ['#ff8fb8', '#fff0c9', '#8fe0c0', '#ffc629'];
 
