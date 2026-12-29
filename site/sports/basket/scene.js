@@ -26,7 +26,6 @@ export async function loadPictures() {
   return { court, courtWide };
 }
 
-/** Paints the court lines on the ground, in the coordinates of the tall picture, whose horizon is the camera's. */
 function drawCourtLines(pen, view, { scale, project }) {
   const eye = project(0, CAMERA.y, 0);
   pen.save();

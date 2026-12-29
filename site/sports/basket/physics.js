@@ -14,7 +14,6 @@ export const BALL = 0.15;
 export const BOARD_Z = HOOP_Z + RIM + 0.08;
 export const BOARD = { halfWidth: 0.72, below: 0.1, above: 0.75 };
 
-/** Launch angle: flatter from higher up, so the ball stays on the screen and still drops into the hoop. */
 function launchAngle(startY) {
   return Math.atan(STEEPEST - (2 * (startY - START.y)) / HOOP_Z);
 }
