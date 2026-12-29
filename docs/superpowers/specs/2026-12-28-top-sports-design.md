@@ -137,7 +137,7 @@ Percorso: Home, "Gioca", scelta dello sport, scelta della modalità, eventuale d
   - frisbee: il disco in volo scende, il cane lo prende e il volo conta.
 - Una pressione più corta di 0,12 secondi non è un tiro né un lancio.
 - **Le regole non dipendono dalla misura dello schermo.** Il campo è lo stesso in Telefono e in Console: in Console si vede più paesaggio intorno. Per questo livelli e record sono comuni alle due misure. [Scelta di Claude]
-  - Rischio: in corsa e frisbee, in Console gli ostacoli si vedono arrivare prima. Lo giudica Mara provando. Se è troppo facile si limita quanto si vede in avanti, senza cambiare le velocità.
+  - In corsa e frisbee, in Console gli ostacoli si vedono arrivare prima. Resta così: stesse regole nelle due misure e nessun limite a quanto si vede in avanti. La Console serve a mostrare il gioco ai clienti, il telefono viene prima di tutto perché il gioco andrà sugli store. [Mara, 29 dicembre 2026]
 
 ### Basket
 

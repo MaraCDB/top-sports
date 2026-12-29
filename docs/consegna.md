@@ -26,7 +26,7 @@ Un gioco del Lab di Mara, da solo e non dentro un altro gioco: un campetto di qu
 | Nome definitivo | "Top-Sports" |
 | Documento di design (`docs/superpowers/specs/2026-12-28-top-sports-design.md`) | approvato il 28 dicembre 2026 |
 | Piano di costruzione (`docs/superpowers/plans/2026-12-28-top-sports.md`) | approvato il 29 dicembre 2026 |
-| Gioco definitivo | parte 1 (base e basket) approvata il 29 dicembre 2026; parte 2 (calcio) approvata il 29 dicembre 2026; parte 3 (corsa) costruita il 29 dicembre 2026, aspetta la prova di Mara; poi frisbee, album e installazione |
+| Gioco definitivo | parte 1 (base e basket) approvata il 29 dicembre 2026; parte 2 (calcio) approvata il 29 dicembre 2026; parte 3 (corsa) approvata il 29 dicembre 2026; parte 4 (frisbee) cominciata il 29 dicembre 2026; poi album e installazione |
 
 Il gioco non si inventa da capo: disegni, regole, livelli, tiro e pagine approvati si riprendono. Il codice del mockup però è nato come prova usa e getta, senza test: va riordinato e provato.
 
@@ -125,6 +125,7 @@ Non riproporre:
 - icone piatte nella scelta dello sport; sole e aereo deformati;
 - aereo nel cielo di corsa e frisbee: ridisegnato e poi tolto del tutto (Mara, 29 dicembre 2026);
 - avversario della corsa senza ostacoli o che sparisce dallo schermo;
+- sole più basso nella Gara; ostacoli che in Console compaiono più tardi (Mara, 29 dicembre 2026);
 - un premio ogni due figurine (al suo posto: pagina completa).
 
 ## 8. Da fare nel gioco definitivo
@@ -133,13 +134,15 @@ Richieste di Mara messe da parte "per dopo":
 
 1. Corsa: il cielo si muove in modo strano e l'aereo appare al rovescio. Il cielo sta fermo; nuvole e altre cose che passano si disegnano a parte, senza ritagliarle dallo sfondo. Controllare anche il frisbee, che usa lo stesso cielo.
 2. Corsa: pappagallo grande la metà (`drawFlyer` in `mockup/hurdles-surprises.js`, da 62 a 31). Fatto nella parte 3.
-   Nella Gara la barra sta a 96 pixel dall'alto invece dei 114 del mockup, perché il sole nuovo è più in alto. In Telefono a 1280x800 copre ancora metà degli occhiali del sole: decide Mara.
+   Nella Gara la barra sta a 96 pixel dall'alto invece dei 114 del mockup, perché il sole nuovo è più in alto. In Telefono a 1280x800 copre ancora metà degli occhiali del sole, e sui telefoni con la pagina alta circa 740 pixel succede lo stesso (calcolato, non visto). Proposto di abbassare il sole solo nella Gara: Mara ha detto no il 29 dicembre 2026. Barra e sole restano così.
 3. Frisbee: gabbiano ridisegnato e approvato da Mara il 28 dicembre 2026 (`drawFlyingGull` in `mockup/frisbee-rules.js`, si vede in `mockup/gull.html`). Va riportato nel gioco definitivo.
    Sotto il frisbee ci va un prato, non la pista della corsa, e dietro l'altro angolo del parco. Le immagini sono due: quella del calcio per la corsa, quella del basket (`basket-largo.jpg`) per il frisbee. Cielo e parco della corsa approvati da Mara il 29 dicembre 2026.
 4. Due misure sul computer, le stesse degli altri giochi del Lab. Ogni pagina e ogni sport vanno disegnati e controllati in tutte e due (confermato da Mara il 28 dicembre 2026):
    - **Telefono**, verticale: altezza `min(100vh - 76px, 860px)`, larghezza 0,49 volte l'altezza, mai sotto 360 pixel. Su una finestra di 1440x900 lo schermo è circa 404x824.
    - **Console**, orizzontale: altezza `min(100vh - 186px, (100vw - 390px) / 1.6)`, larghezza 1,6 volte l'altezza. Su una finestra di 1440x900 lo schermo è circa 1050x656.
    - Si passa dall'una all'altra coi pulsanti "Telefono" e "Console" in alto a destra. Su un telefono vero niente cornice: il gioco riempie lo schermo.
+   - Regole uguali nelle due misure, telefono prima di tutto. In Console gli ostacoli si vedono arrivare prima e va bene così. Mara, 29 dicembre 2026: "no fallo tutto uguale la console è per far vedere ai clienti che si può fare in diversi modi, dai priorità al funzionamento mobile che poi andrà pubblicato su store". Vale anche per il frisbee.
+   - Il piano copre un gioco web installabile, non il pacchetto per gli store: prima della parte 6 va chiesto a Mara quali store.
 
 Parti che mancano:
 
