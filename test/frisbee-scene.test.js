@@ -15,7 +15,7 @@ globalThis.Path2D = class {
 };
 
 const viewOf = ([width, height]) => ({ width, height, isWide: width > height });
-const VIEWS = [[404, 824], [392, 800], [1050, 656], [844, 390], [598, 374], [360, 574], [404, 760], [1050, 592], [390, 780], [844, 326], [360, 576]].map(viewOf);
+const VIEWS = [[404, 824], [392, 800], [1050, 656], [844, 390], [598, 374], [360, 574], [404, 760], [1050, 592], [390, 780], [844, 326], [360, 576], [360, 510], [360, 558], [598, 310]].map(viewOf);
 const PHONE = viewOf([390, 780]);
 const FLAT = viewOf([844, 326]);
 const FEET = 556;
@@ -360,10 +360,11 @@ test('the stars won are shown in the middle after a catch, not in the long throw
   const wonIn = (state, view) => textsOf(paint(state, { view })).filter((text) => text.startsWith('+'));
   assert.deepEqual(wonIn(caught()), ['+6']);
   assert.deepEqual([wonIn(caught({ settings: { mode: 'long' } })), wonIn(caught({ flight: { stars: 0 } })), wonIn(flying())], [[], [], []]);
-  [PHONE, FLAT, viewOf([1050, 592])].forEach((view) => {
+  [[PHONE, 190 - 146 / 2], [FLAT, 190], [viewOf([1050, 592]), 190]].forEach(([view, height]) => {
     const calls = paint(caught(), { view });
-    const box = boxesOf(calls, '#ffffff').find(([, , , height]) => height === 64);
+    const box = boxesOf(calls, '#ffffff').find(([, , , boxHeight]) => boxHeight === 64);
     assertNear(box[0] + box[2] / 2, parkView(view).width / 2, 'middle');
+    assertNear(box[1], height, 'height');
     assert.ok(box[1] > parkView(view).top);
     assert.equal(starsOf(calls, view).length, 1);
   });

@@ -9,11 +9,11 @@ import { COVER, MEADOW } from './match.js';
 import { drawStar, drawThings } from './things.js';
 
 const PARK_DRIFT = 0.4;
-const DISC = { narrow: 96, wide: 250, wideFrom: 700 };
+const DISC = { narrow: 96, wide: 250, wideFrom: 700, movesFrom: 360 };
 const DOG_AFTER_CATCH = 195;
 const COUNTER = { bottom: 56, width: 220, margin: 10 };
 const GAUGE = { top: 16, height: 30, label: 74, end: 12, least: 40, most: 110, gap: 8 };
-const GULL_NOSE = 55;
+const GULL = { nose: 55, highest: 84 };
 const LOW_SPIN = 0.2;
 const SIGN = { units: 1000, metres: 10, side: 40 };
 const RING_RADIUS = 29;
@@ -26,15 +26,19 @@ export const loadPictures = () => loadImages({ corner: 'park-corner.webp' });
  * Where things go on a canvas of `view` pixels: `disc` and `dog` are the places on the screen, in units of the park, of the
  * disc in flight and of the dog that waits; `gauge` is the box of the "Spinta" with the length of its `bar`, and `safeTop`
  * the first height free under the counter, both in pixels. The gauge is halfway between the gull at its highest and the
- * counter, or under the counter where there is no room.
+ * counter, or under the counter where there is no room. On a canvas at least 360 pixels wide the disc moves left as much as
+ * the gull at its highest needs to stay clear of the counter.
  */
 export function layoutFrisbee(view) {
-  const { scale, width } = parkView(view);
-  const disc = width > DISC.wideFrom ? DISC.wide : DISC.narrow;
+  const { scale, width, top } = parkView(view);
+  const counterLeft = view.width - COUNTER.margin - COUNTER.width;
+  const isGullBesideCounter = view.width >= DISC.movesFrom && (GULL.highest - top) * scale < COUNTER.bottom;
+  const usualDisc = width > DISC.wideFrom ? DISC.wide : DISC.narrow;
+  const disc = isGullBesideCounter ? Math.min(usualDisc, counterLeft / scale - GULL.nose) : usualDisc;
   const safeTop = COUNTER.bottom + GAUGE.gap;
   const frame = GAUGE.label + GAUGE.end;
-  const from = (disc + GULL_NOSE) * scale + GAUGE.gap;
-  const to = view.width - COUNTER.margin - COUNTER.width - GAUGE.gap;
+  const from = (disc + GULL.nose) * scale + GAUGE.gap;
+  const to = counterLeft - GAUGE.gap;
   const isBeside = to - from - frame >= GAUGE.least;
   const bar = isBeside ? Math.min(GAUGE.most, to - from - frame) : GAUGE.most;
   const box = { width: frame + bar, height: GAUGE.height, bar };
