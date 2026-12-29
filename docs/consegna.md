@@ -26,7 +26,7 @@ Un gioco del Lab di Mara, da solo e non dentro un altro gioco: un campetto di qu
 | Nome definitivo | "Top-Sports" |
 | Documento di design (`docs/superpowers/specs/2026-12-28-top-sports-design.md`) | approvato il 28 dicembre 2026 |
 | Piano di costruzione (`docs/superpowers/plans/2026-12-28-top-sports.md`) | approvato il 29 dicembre 2026 |
-| Gioco definitivo | parte 1 (base e basket) approvata il 29 dicembre 2026; parte 2 (calcio) approvata il 29 dicembre 2026; parte 3 (corsa) approvata il 29 dicembre 2026; parte 4 (frisbee) costruita e controllata il 29 dicembre 2026, da provare con Mara; poi, senza sosta, album e premi, scheda del Lab e pubblicazione; dopo, installazione e resto |
+| Gioco definitivo | parte 1 (base e basket) approvata il 29 dicembre 2026; parte 2 (calcio) approvata il 29 dicembre 2026; parte 3 (corsa) approvata il 29 dicembre 2026; parte 4 (frisbee) e parte 5 (album, figurine e premi) costruite e controllate il 29 dicembre 2026, da provare con Mara; in linea dal 29 dicembre 2026 su <https://lab.maramelchiori.it/top-sports/>; dopo, installazione e resto |
 
 Il gioco non si inventa da capo: disegni, regole, livelli, tiro e pagine approvati si riprendono. Il codice del mockup però è nato come prova usa e getta, senza test: va riordinato e provato.
 
@@ -105,7 +105,7 @@ Titoli, frasi e disegni: `mockup/album.js` e `mockup/stickers.js`.
 - Frisbee: ciambella.
 - Corsa: gelati al posto degli ostacoli; la pozzanghera diventa gelato sciolto colorato.
 
-Nel mockup figurine e premi si vedono ma non si vincono ancora giocando. I premi si provano con `?treat` nell'indirizzo della partita.
+Nel gioco definitivo figurine e premi si vincono giocando. Per provarli in fretta ci sono quattro salvataggi in `tools/saves/`, uno per sport, a un passo dalla pagina completa, con le istruzioni. Nel mockup si vedono soltanto; lì i premi si provano con `?treat` nell'indirizzo della partita.
 
 ## 6. Disegni e personaggi
 
@@ -146,12 +146,12 @@ Richieste di Mara messe da parte "per dopo":
 
 Parti che mancano:
 
-5. figurine, premi e record vinti davvero giocando, con salvataggio;
+5. figurine, premi e record vinti davvero giocando, con salvataggio (fatto nella parte 5);
 6. suoni, con un modo per spegnerli;
 7. "Torna al Lab" e schermo intero funzionanti;
 8. gioco installabile e utilizzabile senza rete;
 9. test automatici;
-10. scheda per lo scaffale del Lab, col logo "TOP sports" di Mara.
+10. scheda per lo scaffale del Lab, col logo "TOP sports" di Mara (fatta il 29 dicembre 2026: `publish.json` e `assets/logo-card.webp`).
 
 ## 9. Regole tecniche del Lab
 
@@ -171,7 +171,7 @@ Vincoli, parole di Mara:
 - "Nessun codice definitivo prima del mio sì."
 - "Non modificare ../top-pop, ../fiori e ../top-pet."
 - "Porte da non usare né fermare: 4173, 4178, 5196, 5197, 5199. Scegline un'altra e controlla prima che sia libera." Il mockup usa la 5210.
-- "Creare il repository remoto e pubblicare: chiedimelo prima. Mai Claude come co-autore nei commit." Il repository c'è già, privato. Mara ha detto sì al repository pubblico e allo scaffale il 29 dicembre 2026, con frisbee e adesivi pronti e controllati; la scheda (logo, `#4fbfe6`, "in sviluppo") è approvata lo stesso giorno. Sullo scaffale il gioco non va mai prima di Top Pop Ville. Aggiornare il server resta da chiedere.
+- "Creare il repository remoto e pubblicare: chiedimelo prima. Mai Claude come co-autore nei commit." Dal 29 dicembre 2026 il repository è pubblico e il gioco è sullo scaffale: ogni push su `main` va in linea da solo in circa un minuto. Mara aveva detto sì al repository pubblico e allo scaffale il 29 dicembre 2026, con frisbee e adesivi pronti e controllati; la scheda (logo, `#4fbfe6`, "in sviluppo") è approvata lo stesso giorno. Sullo scaffale il gioco non va mai prima di Top Pop Ville. Aggiornare il server resta da chiedere.
 
 ## 10. Risposte di Mara alle ultime domande (28 dicembre 2026)
 
