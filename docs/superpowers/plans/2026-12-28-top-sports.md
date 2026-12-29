@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-28 dicembre 2026. Stato: **da approvare da Mara**. Nessun codice definitivo prima del suo sì.
+28 dicembre 2026. Stato: **approvato da Mara il 29 dicembre 2026**.
 
 **Obiettivo:** costruire in `site/` il gioco definitivo con basket, calcio, corsa e frisbee, che salva i progressi, si usa in Telefono e in Console e funziona senza rete.
 
