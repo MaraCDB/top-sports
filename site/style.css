@@ -261,6 +261,13 @@ button {
   background-image: url("art/pitch.webp");
 }
 
+.modes-page[data-sport="hurdles"] {
+  background:
+    linear-gradient(#6bbf3e 0 12%, #fff 0 14%, #e2794f 0 52%, #fff 0 54%, #e2794f 0 88%, #fff 0 90%, #6bbf3e 0) bottom / 100% 26% no-repeat,
+    url("art/park-town.webp") center bottom 26% / auto 74% repeat-x,
+    linear-gradient(#4cbee5 20%, #4ac1e8 28%, #51c2e7 37%, #83d9f5 46%, #a1e2f3 52%, #b0e9fa 55%);
+}
+
 .top {
   display: flex;
   justify-content: space-between;
