@@ -27,7 +27,8 @@ const isAmount = (value) => Number.isFinite(value) && value >= 0;
 const keepKnown = (list, allowed) => (Array.isArray(list) ? allowed.filter((item) => list.includes(item)) : []);
 const union = (first, second) => [...new Set([...first, ...second])];
 
-const measureOf = ({ totals, animals }, measure) => (measure === 'animals' ? animals.length : totals[measure]);
+/** What a sport has reached so far in the measure of a sticker. */
+export const measureOf = ({ totals, animals }, measure) => (measure === 'animals' ? animals.length : totals[measure]);
 
 /** Ids of the stickers whose goal is reached and that are not in the album yet. */
 export function earnedStickers(sportId, sport) {
@@ -98,4 +99,10 @@ export function mergeSaves(stored, current) {
 export function hasTreat(state, sportId) {
   const { stickers, isTreatOn } = state.sports[sportId];
   return isTreatOn && stickersOf(sportId).every(({ id }) => stickers.includes(id));
+}
+
+/** Switches the treat of a sport on or off, from the next match started. */
+export function switchTreat(state, sportId) {
+  const sport = state.sports[sportId];
+  return { ...state, sports: { ...state.sports, [sportId]: { ...sport, isTreatOn: !sport.isTreatOn } } };
 }

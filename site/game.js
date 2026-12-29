@@ -1,9 +1,11 @@
 import { playerUrl } from './art/player.js';
 import { connectControls, createControls, nextFocus } from './controls.js';
+import { SPORTS } from './data.js';
 import { createFrame } from './frame.js';
 import { applyEvent } from './progress.js';
 import { describeEnding } from './rules.js';
-import { hasTreat } from './save.js';
+import { hasTreat, switchTreat } from './save.js';
+import { describeAlbum, showAlbum } from './screens/album.js';
 import { element, icon } from './screens/dom.js';
 import { showHome } from './screens/home.js';
 import { showMatch } from './screens/match.js';
@@ -13,6 +15,7 @@ import { showSports } from './screens/sports.js';
 import { createSounds, endingSound, soundFor } from './sounds.js';
 import { SPORT_PARTS } from './sports/index.js';
 
+const ALBUM = icon('<path d="M7 3h12v18H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="m12.5 7.5 1.3 2.8 3 .3-2.2 2 .6 3-2.7-1.5-2.7 1.5.6-3-2.2-2 3-.3z" fill="#ffd23f" stroke-width="1.6"/>');
 const SPEAKER = '<path d="M4 9h4l5-4v14l-5-4H4z"/>';
 const SPEAKER_ON = icon(`${SPEAKER}<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>`);
 const SPEAKER_OFF = icon(`${SPEAKER}<path d="m16 9 6 6M22 9l-6 6"/>`);
@@ -41,6 +44,8 @@ export function createGame({ root, keeper, random, isEmbedded }) {
   const overlay = element(document, 'div', { className: 'panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'panel-title', tabindex: '-1', hidden: true });
   const canvas = element(document, 'canvas');
   const speaker = element(document, 'button', { type: 'button', className: 'tag speaker' });
+  const albumButton = element(document, 'button', { type: 'button', className: 'tag album', innerHTML: ALBUM, 'aria-label': 'Album delle figurine' });
+  const tools = element(document, 'div', { className: 'tools' }, [albumButton, speaker]);
   root.replaceChildren(box, overlay);
   const panel = createPanel(overlay, { behind: box });
   const sounds = createSounds({ random });
@@ -52,11 +57,12 @@ export function createGame({ root, keeper, random, isEmbedded }) {
 
   const PAGES = {
     home: () => showHome(box, { isEmbedded, onPlay: () => openPage({ name: 'sports' }) }),
-    sports: () => showSports(box, { parts: SPORT_PARTS, speaker, onHome: leavePage, onPick: (sport) => openPage({ name: 'modes', sport }) }),
+    sports: () => showSports(box, { parts: SPORT_PARTS, tools, onHome: leavePage, onPick: (sport) => openPage({ name: 'modes', sport }) }),
     modes: ({ sport }) => {
       const { texts } = SPORT_PARTS[sport];
-      return showModes(box, { modes: texts.modes, pictureOf: (pose) => pictureOf(texts, pose), speaker, onBack: leavePage, onPick: (mode) => chooseMode(sport, mode) });
+      return showModes(box, { modes: texts.modes, pictureOf: (pose) => pictureOf(texts, pose), tools, onBack: leavePage, onPick: (mode) => chooseMode(sport, mode) });
     },
+    album: ({ sport }) => showAlbum(box, { sport, describe: (chosen) => describeAlbum(state, chosen), onBack: leavePage, onTreat: turnTreat }),
     match: startMatch,
   };
 
@@ -211,6 +217,7 @@ export function createGame({ root, keeper, random, isEmbedded }) {
   }
 
   speaker.addEventListener('click', () => turnSound(!state.isSoundOn));
+  albumButton.addEventListener('click', () => openPage({ name: 'album', sport: stack.at(-1).sport ?? SPORTS[0].id }));
 
   function showSound() {
     speaker.innerHTML = state.isSoundOn ? SPEAKER_ON : SPEAKER_OFF;
@@ -222,6 +229,11 @@ export function createGame({ root, keeper, random, isEmbedded }) {
     state = { ...state, isSoundOn };
     keeper.schedule(state);
     showSound();
+  }
+
+  function turnTreat(sport) {
+    state = switchTreat(state, sport);
+    keeper.schedule(state);
   }
 
   for (const type of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(type, () => sounds.wake(), { capture: true });

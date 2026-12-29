@@ -32,13 +32,13 @@ function sportButton(document, { id, name, color, icon: shapes }, { isReady, onP
 }
 
 /** Draws the choice of the sport in `box` and returns how to lay it out again. */
-export function showSports(box, { parts, speaker, onHome, onPick }) {
+export function showSports(box, { parts, tools, onHome, onPick }) {
   const document = box.ownerDocument;
   const pitch = element(document, 'img', { className: 'backdrop', src: 'art/pitch.webp', alt: '' });
   const home = element(document, 'button', { type: 'button', className: 'tag home', innerHTML: HOME_ICON, 'aria-label': 'Torna alla home' });
   home.addEventListener('click', onHome);
   const cards = SPORTS.map((sport) => sportButton(document, sport, { isReady: Boolean(parts[sport.id]), onPick }));
   const list = element(document, 'nav', { className: 'sports', 'aria-label': 'Sport' }, [element(document, 'h2', {}, ['Scegli lo sport!']), ...cards]);
-  box.replaceChildren(pitch, list, element(document, 'div', { className: 'bar' }, [home, speaker]));
+  box.replaceChildren(pitch, list, element(document, 'div', { className: 'bar' }, [home, tools]));
   return { layout: () => arrangePitch({ box, pitch, list }) };
 }

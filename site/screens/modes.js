@@ -10,12 +10,12 @@ function modeButton(document, { mode, name, rule, pose, color, badge }, { pictur
 }
 
 /** Draws the choice of how to play a sport in `box`. */
-export function showModes(box, { modes, pictureOf, speaker, onBack, onPick }) {
+export function showModes(box, { modes, pictureOf, tools, onBack, onPick }) {
   const document = box.ownerDocument;
   const back = element(document, 'button', { type: 'button', className: 'back' }, ['‹ Sport']);
   back.addEventListener('click', onBack);
   box.replaceChildren(
-    element(document, 'div', { className: 'top' }, [back, speaker]),
+    element(document, 'div', { className: 'top' }, [back, tools]),
     element(document, 'h1', { className: 'heading' }, ['Come vuoi giocare?']),
     element(document, 'nav', { className: 'modes', 'aria-label': 'Modi di giocare' }, modes.map((mode) => modeButton(document, mode, { pictureOf, onPick }))),
   );

@@ -1,16 +1,17 @@
 export const INK = '#23264d';
 export const FULL = Math.PI * 2;
 const RING = { gap: 4, band: 18, fill: 2 / 3 };
+const ART = new URL('../art/', import.meta.url);
 
 const loadImage = (name) =>
   new Promise((resolve) => {
     const image = new Image();
     image.onload = () => resolve(image);
     image.onerror = () => resolve(undefined);
-    image.src = new URL(`../art/${name}`, import.meta.url).href;
+    image.src = new URL(name, ART).href;
   });
 
-/** Loads the files of `site/art/` listed in `names` by key; a picture that fails to load is left undefined. */
+/** Loads the files of `site/art/`, or the data URLs, listed in `names` by key; a picture that fails to load is left undefined. */
 export async function loadImages(names) {
   const pictures = await Promise.all(Object.entries(names).map(async ([key, name]) => [key, await loadImage(name)]));
   return Object.fromEntries(pictures);
