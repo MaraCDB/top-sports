@@ -1,30 +1,18 @@
-import { drawBackdrop } from '../../art/backdrop.js';
+import { drawBackdrop, drawTallBackdrop } from '../../art/backdrop.js';
 import { drawWatermelon } from '../../art/treats.js';
+import { FULL, INK, drawBall, drawForceRing, loadImages, tracePath } from '../scene.js';
 import { drawHelper } from './helpers.js';
 import { courtView } from './match.js';
 import { BALL, BOARD, BOARD_Z, CAMERA, HELPERS, HOOP_Z, RIM } from './physics.js';
 
-const INK = '#23264d';
-const FULL = Math.PI * 2;
 const GROUND = '#e6864e';
 const WIDE = { width: 1493, height: 640, groundRow: 530, ground: 0.75 };
 const TALL = { width: 782, height: 1264, baseline: 971 };
 const BASELINE_Z = 5.5;
 const PAINTED = { middle: 391, horizon: 550, scale: 0.4874, line: '#fbdeca', key: '#578fbe' };
 
-const loadImage = (name) =>
-  new Promise((resolve) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => resolve(undefined);
-    image.src = new URL(`../../art/${name}`, import.meta.url).href;
-  });
-
 /** Loads the two court pictures; one that fails to load is left undefined. */
-export async function loadPictures() {
-  const [court, courtWide] = await Promise.all([loadImage('court.webp'), loadImage('court-wide.webp')]);
-  return { court, courtWide };
-}
+export const loadPictures = () => loadImages({ court: 'court.webp', courtWide: 'court-wide.webp' });
 
 function drawCourtLines(pen, view, { scale, project }) {
   const eye = project(0, CAMERA.y, 0);
@@ -77,9 +65,7 @@ function drawGround(pen, view, court, pictures) {
   if (view.isWide) {
     drawBackdrop(pen, { ...WIDE, image: pictures.courtWide }, view, { ground: WIDE.ground, color: GROUND });
   } else if (pictures.court) {
-    const tall = Math.max((view.width * TALL.height) / TALL.width, (baseline * TALL.height) / TALL.baseline, ((view.height - baseline) * TALL.height) / (TALL.height - TALL.baseline));
-    const wide = (tall * TALL.width) / TALL.height;
-    pen.drawImage(pictures.court, (view.width - wide) / 2, baseline - (tall * TALL.baseline) / TALL.height, wide, tall);
+    drawTallBackdrop(pen, { ...TALL, image: pictures.court }, view, baseline);
     return;
   } else {
     drawBackdrop(pen, undefined, view, { ground: (baseline - 8 * court.scale) / view.height, color: GROUND });
@@ -88,11 +74,7 @@ function drawGround(pen, view, court, pictures) {
 }
 
 function drawPolygon(pen, { scale, project }, points, fill, line) {
-  pen.beginPath();
-  points.forEach(([x, y, z]) => {
-    const spot = project(x, y, z);
-    pen.lineTo(spot.x, spot.y);
-  });
+  tracePath(pen, project, points);
   pen.closePath();
   if (fill) {
     pen.fillStyle = fill;
@@ -175,37 +157,6 @@ function drawOrangeBall(pen, radius) {
   });
 }
 
-function drawBall(pen, { project }, { x, y, z, turn = 0 }, hasTreat) {
-  const shadow = project(x, 0, z);
-  pen.fillStyle = '#23264d40';
-  pen.beginPath();
-  pen.ellipse(shadow.x, shadow.y, BALL * shadow.size, BALL * shadow.size * 0.3, 0, 0, FULL);
-  pen.fill();
-  const spot = project(x, y, z);
-  pen.save();
-  pen.translate(spot.x, spot.y);
-  pen.rotate(turn);
-  (hasTreat ? drawWatermelon : drawOrangeBall)(pen, BALL * spot.size);
-  pen.restore();
-}
-
-function drawForceRing(pen, { scale, project }, { hand, force }) {
-  const { x, y, size } = project(hand.x, hand.y, hand.z);
-  const radius = BALL * size + 13 * scale;
-  const top = -Math.PI / 2;
-  const arc = (turn, color, width) => {
-    pen.beginPath();
-    pen.arc(x, y, radius, top, top + turn);
-    pen.lineWidth = width * scale;
-    pen.strokeStyle = color;
-    pen.stroke();
-  };
-  pen.lineCap = 'butt';
-  arc(FULL, INK, 18);
-  arc(FULL, '#ffffff', 12);
-  arc(FULL * force, '#e5342b', 12);
-}
-
 /** Paints the whole canvas with the court, the hoop, the ball and its helper as `state` says; `state` is only read. */
 export function drawScene(pen, view, state, { hasTreat, pictures }) {
   const court = courtView(view);
@@ -214,7 +165,7 @@ export function drawScene(pen, view, state, { hasTreat, pictures }) {
   const isHelped = Boolean(comeback?.helper);
   const isBehind = !isHelped && spot.z > BOARD_Z;
   const isInNet = !isHelped && !isBehind && ball !== null && ball.y < hoop.y && ball.z > HOOP_Z - RIM;
-  const paintBall = () => drawBall(pen, court, spot, hasTreat);
+  const paintBall = () => drawBall(pen, court.project, spot, { radius: BALL, paint: hasTreat ? drawWatermelon : drawOrangeBall });
 
   drawGround(pen, view, court, pictures);
   if (isBehind) paintBall();
@@ -233,5 +184,5 @@ export function drawScene(pen, view, state, { hasTreat, pictures }) {
   } else if (!isInNet && !isBehind) {
     paintBall();
   }
-  if (state.phase === 'charging') drawForceRing(pen, court, state);
+  if (state.phase === 'charging') drawForceRing(pen, court, state, { radius: BALL });
 }

@@ -24,3 +24,10 @@ export function drawBackdrop(pen, picture, view, { ground, color }) {
   pen.fillStyle = color;
   pen.fillRect(0, terrain, view.width, view.height - terrain);
 }
+
+/** Paints a tall picture (`{ image, width, height, baseline }`) over the whole canvas, centred, with its baseline row on the line at `baseline` pixels. */
+export function drawTallBackdrop(pen, picture, view, baseline) {
+  const scale = Math.max(view.width / picture.width, baseline / picture.baseline, (view.height - baseline) / (picture.height - picture.baseline));
+  const width = picture.width * scale;
+  pen.drawImage(picture.image, (view.width - width) / 2, baseline - picture.baseline * scale, width, picture.height * scale);
+}
