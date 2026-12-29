@@ -1,0 +1,380 @@
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { test } from 'node:test';
+import { SPORTS, stickersOf } from '../site/data.js';
+import { createGame } from '../site/game.js';
+import { applyEvent } from '../site/progress.js';
+import { STEP } from '../site/rules.js';
+import { createSave, hasTreat, repairSave } from '../site/save.js';
+import { createAnnouncements } from '../site/screens/announce.js';
+import { createSounds } from '../site/sounds.js';
+import { SPORT_PARTS } from '../site/sports/index.js';
+
+const TRIAL_SAVES = new URL('../tools/saves/', import.meta.url);
+const LAST_STEPS = {
+  basket: { type: 'miss' },
+  football: { type: 'offTarget', outcome: 'wide' },
+  hurdles: { type: 'hit', kind: 'hurdle' },
+  frisbee: { type: 'catch', metres: 30 },
+};
+const TWO_AT_ONCE = { type: 'score', made: 10 };
+const ENDED = { outcome: { score: 7 }, result: { score: 7, title: '7 su 10' } };
+
+const readTrial = (sportId) => readFileSync(new URL(`${sportId}.json`, TRIAL_SAVES), 'utf8').trim();
+
+globalThis.Path2D = class {};
+globalThis.Image = class {
+  set src(url) {
+    setImmediate(() => this.onerror(new Error(url)));
+  }
+};
+
+const played = [];
+globalThis.AudioContext = class {
+  constructor() {
+    Object.assign(this, { state: 'running', currentTime: 0, sampleRate: 1000, destination: {} });
+  }
+  node() {
+    const parameter = { setValueAtTime: (value) => played.push(value), exponentialRampToValueAtTime() {} };
+    return { connect: (to) => to, start() {}, stop() {}, gain: parameter, frequency: parameter, detune: {}, Q: {} };
+  }
+  createGain() {
+    return this.node();
+  }
+  createOscillator() {
+    return this.node();
+  }
+  createBiquadFilter() {
+    return this.node();
+  }
+  createBufferSource() {
+    return this.node();
+  }
+  createBuffer(channels, length) {
+    return { getChannelData: () => new Float32Array(length) };
+  }
+};
+
+const heard = () => played.splice(0);
+
+function notesOf(name) {
+  const sounds = createSounds({ random: () => 0.5 });
+  sounds.wake();
+  sounds.play(name);
+  return heard();
+}
+
+const STICKER_SOUND = notesOf('sticker');
+const FANFARE = notesOf('fanfare');
+
+const createPen = () => new Proxy({}, { get: (styles, name) => (name in styles ? styles[name] : () => ({ addColorStop() {} })) });
+
+function createNode(document) {
+  const attributes = new Map();
+  const listeners = {};
+  const pen = createPen();
+  const node = {
+    ownerDocument: document,
+    className: '',
+    hidden: false,
+    children: [],
+    dataset: {},
+    style: {},
+    classList: { add() {}, remove() {}, toggle() {} },
+    append: (...children) => node.children.push(...children),
+    replaceChildren: (...children) => (node.children = children),
+    setAttribute: (name, value) => attributes.set(name, String(value)),
+    getAttribute: (name) => attributes.get(name) ?? null,
+    addEventListener: (type, listener) => (listeners[type] = listener),
+    click: () => listeners.click(),
+    getContext: () => pen,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    closest: () => null,
+    focus: () => (document.activeElement = node),
+  };
+  Object.defineProperty(node, 'textContent', {
+    get: () => node.children.map((child) => child.textContent ?? child).join(''),
+    set(text) {
+      node.children = [text];
+    },
+  });
+  return node;
+}
+
+const nodesIn = (node) => (node.children ?? []).flatMap((child) => [child, ...nodesIn(child)]);
+const find = (node, isWanted) => nodesIn(node).filter(({ children }) => children).find(isWanted);
+const findClass = (node, name) => find(node, ({ className }) => className.split(' ').includes(name));
+
+/** A game whose basket match does only what the test says, seen as the player sees and hears it. */
+function startGame(save = createSave()) {
+  const listeners = {};
+  const document = {
+    visibilityState: 'visible',
+    createElement: () => createNode(document),
+    addEventListener: (type, listener) => (listeners[type] ??= []).push(listener),
+    removeEventListener() {},
+  };
+  let frame = null;
+  let now = 0;
+  document.body = document.createElement();
+  document.defaultView = {
+    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    addEventListener() {},
+    requestAnimationFrame: (tick) => (frame = tick),
+    cancelAnimationFrame: () => (frame = null),
+    ResizeObserver: class {
+      observe() {}
+    },
+  };
+  let emit;
+  let ending;
+  Object.assign(SPORT_PARTS.basket, {
+    loadPictures: () => ({}),
+    createMatch(settings) {
+      ending = {};
+      ({ emit } = settings);
+      return { state: {}, update() {}, outcome: () => ending.outcome, result: () => ending.result, message: () => '', counter: () => ({ label: '', html: '' }) };
+    },
+  });
+  const root = document.createElement();
+  createGame({ root, keeper: { read: () => save, schedule() {}, flush() {} }, random: () => 0.5, isEmbedded: true });
+  const [box, overlay] = root.children;
+  listeners.pointerdown.forEach((listener) => listener({ target: { closest: () => box } }));
+
+  const press = (area, text) => find(area, (node) => node.className !== 'choices' && node.getAttribute('type') !== null && node.textContent.includes(text)).click();
+  const game = {
+    page: () => box.className,
+    strip: () => find(box, (node) => node.getAttribute('role') === 'status'),
+    focused: () => document.activeElement,
+    press: (text) => press(box, text),
+    choose: (text) => press(overlay, text),
+    emit: (event) => emit(event),
+    end: (known = ENDED) => (ending = known),
+    play(seconds) {
+      for (const until = now + seconds * 1000; now < until; ) {
+        now += 1000 / 60;
+        frame?.(now);
+      }
+    },
+    hide() {
+      document.visibilityState = 'hidden';
+      listeners.visibilitychange.forEach((listener) => listener());
+      document.visibilityState = 'visible';
+    },
+    panel() {
+      if (overlay.hidden) return null;
+      const treat = findClass(overlay, 'won-treat');
+      return {
+        title: findClass(overlay, 'card-title').textContent,
+        stickers: findClass(overlay, 'won-stickers').children.map(({ textContent }) => textContent),
+        treat: treat.hidden ? null : treat.textContent,
+      };
+    },
+    startMatch() {
+      game.press('10 palloni');
+      game.choose('Facile');
+      game.play(0.1);
+    },
+  };
+  game.press('Gioca');
+  game.press('Basket');
+  game.startMatch();
+  heard();
+  return game;
+}
+
+const twoStickersAway = () => {
+  const save = createSave();
+  Object.assign(save.sports.basket.totals, { made: 9, bestMatch: 9 });
+  return save;
+};
+
+test('two stickers won at the same instant are shown for two and a half seconds each', () => {
+  const announcements = createAnnouncements();
+  announcements.add(['firstBaskets', 'fireBall']);
+  const shown = { firstBaskets: 0, fireBall: 0 };
+  for (let id = announcements.current(); id; id = announcements.current()) {
+    shown[id] += STEP;
+    announcements.update(STEP);
+  }
+  Object.values(shown).forEach((seconds) => assert.ok(Math.abs(seconds - 2.5) <= STEP, `${seconds} seconds`));
+});
+
+test('a sticker won after a quiet while still has its whole time', () => {
+  const announcements = createAnnouncements();
+  announcements.update(60);
+  announcements.add(['jumps']);
+  announcements.update(2.4);
+  assert.equal(announcements.current(), 'jumps');
+  announcements.update(0.2);
+  assert.equal(announcements.current(), null);
+});
+
+test('taking the earned stickers empties their list, whether shown or not', () => {
+  const announcements = createAnnouncements();
+  announcements.add(['firstGoals']);
+  announcements.update(3);
+  announcements.add(['lostGoal']);
+  assert.deepEqual(announcements.takeEarned(), ['firstGoals', 'lostGoal']);
+  assert.deepEqual(announcements.takeEarned(), []);
+  assert.equal(announcements.current(), 'lostGoal');
+});
+
+test('the strip names each sticker with one sound, politely and without taking the focus', () => {
+  const game = startGame(twoStickersAway());
+  const focused = game.focused();
+  game.emit(TWO_AT_ONCE);
+  heard();
+  game.play(0.1);
+  assert.match(game.strip().textContent, /^Figurina vinta! Primi canestri$/);
+  assert.deepEqual(heard(), STICKER_SOUND);
+  game.play(2.5);
+  assert.match(game.strip().textContent, /^Figurina vinta! Palla di fuoco$/);
+  assert.deepEqual(heard(), STICKER_SOUND);
+  game.play(2.5);
+  assert.equal(game.strip().textContent, '');
+  assert.deepEqual(heard(), []);
+  assert.equal(game.focused(), focused);
+  assert.equal(game.panel(), null);
+});
+
+test('the strip waits while the match is paused', () => {
+  const game = startGame(twoStickersAway());
+  game.emit(TWO_AT_ONCE);
+  game.play(1);
+  game.hide();
+  assert.equal(game.panel().title, 'Pausa');
+  assert.deepEqual(game.panel().stickers, []);
+  game.play(20);
+  assert.match(game.strip().textContent, /Primi canestri/);
+  game.choose('Continua');
+  game.play(1);
+  assert.match(game.strip().textContent, /Primi canestri/);
+  game.play(1);
+  assert.match(game.strip().textContent, /Palla di fuoco/);
+});
+
+test('a sticker won with the last shot is in the final panel, with one sound and no strip left', () => {
+  const game = startGame(twoStickersAway());
+  game.emit(TWO_AT_ONCE);
+  heard();
+  game.end();
+  game.play(1);
+  assert.deepEqual(game.panel(), { title: '7 su 10', stickers: ['Primi canestri', 'Palla di fuoco'], treat: null });
+  assert.deepEqual(heard(), STICKER_SOUND);
+  assert.equal(game.strip().textContent, '');
+});
+
+test('the last shot before a late result still makes one sound', () => {
+  const game = startGame(twoStickersAway());
+  game.emit(TWO_AT_ONCE);
+  heard();
+  game.end({ outcome: ENDED.outcome });
+  game.play(0.5);
+  assert.match(game.strip().textContent, /Primi canestri/);
+  assert.deepEqual(heard(), []);
+  game.end();
+  game.play(1);
+  assert.deepEqual(game.panel().stickers, ['Primi canestri', 'Palla di fuoco']);
+  assert.deepEqual(heard(), STICKER_SOUND);
+});
+
+test('after the final panel the same stickers are not shown again', () => {
+  for (const [choice, page] of [['Cambia modo', 'screen modes-page'], ['Ancora', 'screen match-page']]) {
+    const game = startGame(twoStickersAway());
+    game.emit(TWO_AT_ONCE);
+    game.end();
+    game.play(1);
+    heard();
+    game.choose(choice);
+    assert.equal(game.page(), page);
+    assert.equal(game.panel(), null);
+    game.play(1);
+    assert.deepEqual(heard(), []);
+    if (choice !== 'Ancora') continue;
+    assert.equal(game.strip().textContent, '');
+    game.press('Modi');
+    assert.equal(game.panel(), null);
+  }
+});
+
+test('changing difficulty from the final panel starts a match that announces nothing old', () => {
+  const game = startGame(twoStickersAway());
+  game.emit(TWO_AT_ONCE);
+  game.end();
+  game.play(1);
+  game.choose('Cambia difficoltà');
+  assert.deepEqual(game.panel().stickers, []);
+  game.choose('Medio');
+  game.play(1);
+  assert.equal(game.strip().textContent, '');
+  game.press('Modi');
+  assert.equal(game.panel(), null);
+});
+
+test('leaving before the end shows the stickers once in the choice of the mode', () => {
+  const ways = [
+    (game) => game.press('Modi'),
+    (game) => {
+      game.hide();
+      game.choose('Esci');
+    },
+  ];
+  for (const leave of ways) {
+    const game = startGame(twoStickersAway());
+    game.emit(TWO_AT_ONCE);
+    game.play(4);
+    heard();
+    leave(game);
+    assert.equal(game.page(), 'screen modes-page');
+    assert.deepEqual(game.panel(), { title: 'Figurine vinte!', stickers: ['Primi canestri', 'Palla di fuoco'], treat: null });
+    assert.deepEqual(heard(), STICKER_SOUND);
+    game.choose('Continua');
+    assert.equal(game.panel(), null);
+    assert.equal(game.page(), 'screen modes-page');
+    game.startMatch();
+    game.press('Modi');
+    assert.equal(game.panel(), null);
+  }
+});
+
+test('leaving with nothing won opens no panel and makes no sound', () => {
+  const game = startGame();
+  game.emit({ type: 'miss' });
+  game.play(1);
+  game.press('Modi');
+  assert.equal(game.page(), 'screen modes-page');
+  assert.equal(game.panel(), null);
+  assert.deepEqual(heard(), []);
+});
+
+test('the sticker that completes the page brings the treat, by name and with its own sound', () => {
+  const treat = "Premio: Pallone anguria! Si accende e si spegne nell'album";
+  for (const isEnding of [true, false]) {
+    const game = startGame(repairSave(readTrial('basket')));
+    game.emit(LAST_STEPS.basket);
+    if (isEnding) game.end();
+    else game.press('Modi');
+    game.play(1);
+    assert.deepEqual(game.panel(), { title: isEnding ? '7 su 10' : 'Figurina vinta!', stickers: ['Mira alle nuvole'], treat });
+    assert.deepEqual(heard(), FANFARE);
+  }
+});
+
+test('there is a trial save for each sport, valid and one step from the full page', () => {
+  const sportIds = SPORTS.map(({ id }) => id);
+  assert.deepEqual(readdirSync(TRIAL_SAVES).filter((name) => name.endsWith('.json')).sort(), sportIds.map((id) => `${id}.json`).sort());
+  for (const sportId of sportIds) {
+    const text = readTrial(sportId);
+    assert.ok(!text.includes('\n'), 'a save must paste as one line');
+    const save = repairSave(text);
+    assert.deepEqual(save, JSON.parse(text));
+    assert.equal(save.sports[sportId].stickers.length, 5);
+    const { state, stickers, treat } = applyEvent(save, sportId, LAST_STEPS[sportId]);
+    const missing = stickersOf(sportId).find(({ id }) => !save.sports[sportId].stickers.includes(id));
+    assert.deepEqual(stickers, [missing.id]);
+    assert.equal(treat, true);
+    assert.equal(hasTreat(state, sportId), true);
+  }
+});

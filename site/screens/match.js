@@ -1,4 +1,5 @@
 import { STEP, takeSteps } from '../rules.js';
+import { createStrip } from './announce.js';
 import { element } from './dom.js';
 
 const MAX_PIXEL_RATIO = 2;
@@ -87,8 +88,9 @@ export function picturesOf(part) {
 /**
  * Draws a match in `box` and runs it on `canvas` until `leave`.
  * `onEnd` gets the result and the previous record once, when the match first has a result.
+ * `onAnnounce` is called when the strip of a won sticker appears, unless the outcome is known and the closing panel is about to open.
  */
-export function showMatch(box, { canvas, part, settings, onBack, onEnd }) {
+export function showMatch(box, { canvas, part, settings, announcements, onAnnounce, onBack, onEnd }) {
   const document = box.ownerDocument;
   const window = document.defaultView;
   const pen = canvas.getContext('2d');
@@ -98,7 +100,8 @@ export function showMatch(box, { canvas, part, settings, onBack, onEnd }) {
   const back = element(document, 'button', { type: 'button', className: 'back' }, ['‹ Modi']);
   back.addEventListener('click', onBack);
   canvas.setAttribute('aria-label', part.texts.fieldLabel ?? 'Campo di gioco');
-  box.replaceChildren(canvas, counter, element(document, 'div', { className: 'status' }, [back, message]));
+  const strip = createStrip(document);
+  box.replaceChildren(canvas, counter, element(document, 'div', { className: 'status' }, [back, message]), strip.node);
 
   const match = part.createMatch(settings);
   const pictures = picturesOf(part);
@@ -132,7 +135,22 @@ export function showMatch(box, { canvas, part, settings, onBack, onEnd }) {
     if (message.textContent !== sentence) message.textContent = sentence;
   }
 
-  const loop = createLoop({ match, draw });
+  let announced = null;
+
+  function announce() {
+    const id = closing.isEnded ? null : announcements.current();
+    if (id === announced) return;
+    announced = id;
+    strip.show(id);
+    if (id && !match.outcome()) onAnnounce();
+  }
+
+  function update(dt) {
+    announcements.update(dt);
+    match.update(dt);
+  }
+
+  const loop = createLoop({ match: { update }, draw });
   const closing = createClosing({
     match,
     settings,
@@ -148,6 +166,7 @@ export function showMatch(box, { canvas, part, settings, onBack, onEnd }) {
     loop.frame(now);
     showTexts();
     closing.check();
+    announce();
   }
 
   return {

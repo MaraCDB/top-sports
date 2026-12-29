@@ -1,16 +1,17 @@
 import { playerUrl } from './art/player.js';
 import { connectControls, createControls, nextFocus } from './controls.js';
-import { SPORTS } from './data.js';
+import { SPORTS, TREATS } from './data.js';
 import { createFrame } from './frame.js';
 import { applyEvent } from './progress.js';
 import { describeEnding } from './rules.js';
 import { hasTreat, switchTreat } from './save.js';
 import { describeAlbum, showAlbum } from './screens/album.js';
+import { createAnnouncements } from './screens/announce.js';
 import { element, icon } from './screens/dom.js';
 import { showHome } from './screens/home.js';
 import { showMatch } from './screens/match.js';
 import { showModes } from './screens/modes.js';
-import { createPanel, difficultyPanel, openEnding, openingChoice, pausePanel, resumePanel } from './screens/panel.js';
+import { createPanel, difficultyPanel, openEnding, openingChoice, pausePanel, prizesPanel, resumePanel } from './screens/panel.js';
 import { showSports } from './screens/sports.js';
 import { createSounds, endingSound, soundFor } from './sounds.js';
 import { SPORT_PARTS } from './sports/index.js';
@@ -68,13 +69,16 @@ export function createGame({ root, keeper, random, isEmbedded }) {
 
   function render() {
     controls.releaseAll();
-    screen?.leave?.();
+    const left = screen;
+    left?.leave?.();
     panel.close();
     const page = stack.at(-1);
     box.className = `screen ${page.name}-page`;
     box.dataset.sport = page.sport ?? '';
+    box.dataset.mode = page.mode ?? '';
     screen = PAGES[page.name](page);
     screen.layout?.();
+    left?.showPrizes?.();
   }
 
   function openPage(page) {
@@ -121,30 +125,45 @@ export function createGame({ root, keeper, random, isEmbedded }) {
     const { sport, mode, stage, difficulty } = page;
     const part = SPORT_PARTS[sport];
     const { texts } = part;
-    const stickers = [];
+    const announcements = createAnnouncements();
     let hasNewTreat = false;
 
     function count(event) {
       const counted = recordEvent({ state, sportId: sport, event, keeper, sounds });
       state = counted.state;
-      stickers.push(...counted.stickers);
+      announcements.add(counted.stickers);
       hasNewTreat ||= counted.treat;
       return counted;
+    }
+
+    const takePrizes = () => ({ stickers: announcements.takeEarned(), treat: hasNewTreat ? TREATS[sport] : null });
+
+    function playEnding(prizes, isSuccess) {
+      sounds.play(endingSound({ hasTreat: Boolean(prizes.treat), hasSticker: prizes.stickers.length > 0, isSuccess }));
+    }
+
+    function showPrizes() {
+      const prizes = takePrizes();
+      if (!prizes.stickers.length) return;
+      playEnding(prizes, false);
+      ask(texts, prizesPanel({ prizes }));
     }
 
     function finish(result, previousRecord) {
       const difficultyName = texts.difficulties.find(({ id }) => id === difficulty)?.name;
       const ending = describeEnding({ result, best: previousRecord, texts, mode, stage, difficultyName });
-      sounds.play(endingSound({ hasTreat: hasNewTreat, hasSticker: stickers.length > 0, isSuccess: result.isStage || ending.isRecord }));
+      const prizes = takePrizes();
+      playEnding(prizes, result.isStage || ending.isRecord);
       controls.releaseAll();
       const onAgain = () => replacePage(result.isStage ? { ...page, stage: result.isLastStage ? 0 : stage + 1 } : page);
       const onChoose = (chosen) => replacePage({ ...page, difficulty: chosen });
       const { records } = state.sports[sport];
-      openEnding({ ask: (spec, back) => ask(texts, spec, back), ending, mode, texts, records, onAgain, onChoose, onLeave: leavePage });
+      openEnding({ ask: (spec, back) => ask(texts, spec, back), ending, prizes, mode, texts, records, onAgain, onChoose, onLeave: leavePage });
     }
 
     const settings = { mode, stage, difficulty, random, isCalm: calm.matches, hasTreat: hasTreat(state, sport), emit: count };
-    return showMatch(box, { canvas, part, settings, onBack: leavePage, onEnd: finish });
+    const onAnnounce = () => sounds.play('sticker');
+    return { ...showMatch(box, { canvas, part, settings, announcements, onAnnounce, onBack: leavePage, onEnd: finish }), showPrizes };
   }
 
   function isPlaying() {

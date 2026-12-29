@@ -1,4 +1,7 @@
+import { describeSticker } from './announce.js';
 import { element } from './dom.js';
+
+const NO_PRIZES = { stickers: [], treat: null };
 
 /** What choosing a mode asks first: which level to restart from, which difficulty, or nothing. */
 export function openingChoice({ mode, stage }) {
@@ -36,17 +39,28 @@ export function resumePanel({ texts, stage, onChoose }) {
   };
 }
 
-/** Panel at the end of a match, from the words given by `describeEnding`. */
-export function endingPanel({ ending: { pose, title, detail, button }, mode, onAgain, onDifficulty, onModes }) {
+/** Panel at the end of a match, from the words given by `describeEnding`, with the `prizes` won in it. */
+export function endingPanel({ ending: { pose, title, detail, button }, prizes, mode, onAgain, onDifficulty, onModes }) {
   const difficultyActions = mode === 'stages' ? [] : [{ label: 'Cambia difficoltà', run: onDifficulty }];
-  return { pose, title, detail, actions: [{ label: button, run: onAgain }, ...difficultyActions, { label: 'Cambia modo', run: onModes }] };
+  return { pose, title, detail, prizes, actions: [{ label: button, run: onAgain }, ...difficultyActions, { label: 'Cambia modo', run: onModes }] };
 }
 
 /** Opens the closing panel through `ask(panel, back)`; going back from its difficulties opens it again. */
-export function openEnding({ ask, ending, mode, texts, records, onAgain, onChoose, onLeave }) {
+export function openEnding({ ask, ending, prizes, mode, texts, records, onAgain, onChoose, onLeave }) {
   const showDifficulties = () => ask(difficultyPanel({ texts, records, mode, onChoose }), showEnding);
-  const showEnding = () => ask(endingPanel({ ending, mode, onAgain, onDifficulty: showDifficulties, onModes: onLeave }), onLeave);
+  const showEnding = () => ask(endingPanel({ ending, prizes, mode, onAgain, onDifficulty: showDifficulties, onModes: onLeave }), onLeave);
   showEnding();
+}
+
+/** Panel with the `prizes` of a match left before its end. */
+export function prizesPanel({ prizes }) {
+  return {
+    pose: 'win',
+    title: prizes.stickers.length === 1 ? 'Figurina vinta!' : 'Figurine vinte!',
+    detail: '',
+    prizes,
+    actions: [{ label: 'Continua', run() {} }],
+  };
 }
 
 /** Panel shown while a match is stopped. */
@@ -71,9 +85,13 @@ export function createPanel(overlay, { behind }) {
   const picture = element(document, 'img', { className: 'card-picture', alt: '' });
   const title = element(document, 'h2', { className: 'card-title', id: 'panel-title' });
   const detail = element(document, 'p', { className: 'card-detail' });
+  const stickers = element(document, 'ul', { className: 'won-stickers' });
+  const treat = element(document, 'p', { className: 'won-treat' });
+  const prizeBox = element(document, 'div', { className: 'prizes' }, [stickers, treat]);
   const choices = element(document, 'div', { className: 'choices' });
   let goBack = null;
-  overlay.append(element(document, 'div', { className: 'card' }, [picture, title, detail, choices]));
+  const card = element(document, 'div', { className: 'card' }, [picture, title, detail, prizeBox, choices]);
+  overlay.append(card);
 
   function close() {
     overlay.hidden = true;
@@ -91,11 +109,26 @@ export function createPanel(overlay, { behind }) {
     return button;
   }
 
+  function showPrizes({ stickers: ids, treat: treatName }) {
+    prizeBox.hidden = !ids.length;
+    card.classList.toggle('has-prizes', ids.length > 0);
+    card.classList.toggle('has-many-prizes', ids.length > 3);
+    stickers.replaceChildren(
+      ...ids.map((id) => {
+        const { canvas, title: name } = describeSticker(document, id);
+        return element(document, 'li', {}, [canvas, name]);
+      }),
+    );
+    treat.hidden = !treatName;
+    treat.replaceChildren(...(treatName ? [element(document, 'b', {}, [`Premio: ${treatName}!`]), " Si accende e si spegne nell'album"] : []));
+  }
+
   return {
-    openPanel({ picture: source, title: heading, detail: text, actions, back = () => {} }) {
+    openPanel({ picture: source, title: heading, detail: text, prizes = NO_PRIZES, actions, back = () => {} }) {
       picture.src = source;
       title.textContent = heading;
       detail.textContent = text;
+      showPrizes(prizes);
       choices.replaceChildren(...actions.map(choiceButton));
       goBack = back;
       behind.inert = true;

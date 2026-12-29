@@ -319,10 +319,10 @@ const DRAWINGS = {
   },
 };
 
-const createLayer = (document) => Object.assign(document.createElement('canvas'), { width: SIDE * DETAIL, height: SIDE * DETAIL });
+const createLayer = (document, side) => Object.assign(document.createElement('canvas'), { width: side, height: side });
 
 function tint(document, source, color) {
-  const copy = createLayer(document);
+  const copy = createLayer(document, source.width);
   const pen = copy.getContext('2d');
   pen.drawImage(source, 0, 0);
   pen.globalCompositeOperation = 'source-in';
@@ -331,29 +331,30 @@ function tint(document, source, color) {
   return copy;
 }
 
-function drawBorder(pen, silhouette) {
+function drawBorder(pen, silhouette, width) {
   for (let index = 0; index < BORDER_STEPS; index += 1) {
     const angle = (index * FULL) / BORDER_STEPS;
-    pen.drawImage(silhouette, Math.cos(angle) * BORDER * DETAIL, Math.sin(angle) * BORDER * DETAIL);
+    pen.drawImage(silhouette, Math.cos(angle) * width, Math.sin(angle) * width);
   }
 }
 
 /**
  * Draws a sticker on `canvas`: cut out with a white border when won, a plain silhouette otherwise.
+ * The canvas becomes 300 pixels wide times `detail`: a lower one keeps a picture shown small sharp.
  * Returns the names of the pictures it needs and did not find in `pictures`; the rest of the drawing is there anyway.
  */
-export function drawSticker(canvas, id, { isWon, pictures }) {
+export function drawSticker(canvas, id, { isWon, pictures, detail = DETAIL }) {
   const document = canvas.ownerDocument;
   const { border, fill } = isWon ? WON : MISSING;
-  const art = createLayer(document);
+  const art = createLayer(document, Math.round(SIDE * detail));
   const artPen = art.getContext('2d');
-  artPen.scale(DETAIL, DETAIL);
+  artPen.scale(detail, detail);
   artPen.lineCap = artPen.lineJoin = 'round';
   const stamps = createStamps(artPen, pictures);
   DRAWINGS[id](artPen, stamps);
   Object.assign(canvas, { width: art.width, height: art.height });
   const pen = canvas.getContext('2d');
-  drawBorder(pen, tint(document, art, border));
+  drawBorder(pen, tint(document, art, border), BORDER * detail);
   pen.drawImage(isWon ? art : tint(document, art, fill), 0, 0);
   return [...stamps.missing];
 }
@@ -371,8 +372,8 @@ function askPicture(name) {
 }
 
 /** Draws a sticker at once with the pictures already here, and again when one of the others arrives. */
-export function showSticker(canvas, id, isWon) {
-  const draw = () => drawSticker(canvas, id, { isWon, pictures: arrived });
+export function showSticker(canvas, id, isWon, detail) {
+  const draw = () => drawSticker(canvas, id, { isWon, pictures: arrived, detail });
   draw().forEach(async (name) => {
     if (await askPicture(name)) draw();
   });

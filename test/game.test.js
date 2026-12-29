@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { navigate, recordEvent } from '../site/game.js';
 import { STEP } from '../site/rules.js';
 import { createSave } from '../site/save.js';
+import { createAnnouncements } from '../site/screens/announce.js';
 import { createClosing, createLoop, picturesOf, showMatch } from '../site/screens/match.js';
 
 const home = [{ name: 'home' }];
@@ -172,7 +173,7 @@ test('the counter is read on demand and never announced', () => {
   let label = '3 canestri, tempo 1:59';
   const match = { update() {}, outcome: () => null, result: () => null, message: () => 'Canestro!', counter: () => ({ label, html: `<b>${label}</b>` }) };
   const part = { texts: {}, createMatch: () => match, loadPictures: () => ({}) };
-  showMatch(box, { canvas: document.createElement(), part, settings: {}, onBack() {}, onEnd() {} });
+  showMatch(box, { canvas: document.createElement(), part, settings: {}, announcements: createAnnouncements(), onAnnounce() {}, onBack() {}, onEnd() {} });
   const [, counter, status] = box.children;
   playFrame(0);
   assert.equal(counter.getAttribute('role'), 'img');

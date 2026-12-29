@@ -610,8 +610,19 @@ button {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .strip {
+    animation: slide-in 0.25s ease-out;
+  }
+
   .sticker.is-won canvas {
     animation: stick 0.3s ease-out;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    translate: 100% 0;
+    opacity: 0;
   }
 }
 
@@ -674,6 +685,50 @@ canvas {
 
 .counter svg {
   width: clamp(17px, 5.2cqw, 24px);
+}
+
+.announcement {
+  position: absolute;
+  z-index: 1;
+  top: max(var(--strip-top, 60px), calc(env(safe-area-inset-top) + 50px));
+  right: max(10px, env(safe-area-inset-right));
+  pointer-events: none;
+}
+
+[data-shape="tall"] [data-sport="frisbee"] {
+  --strip-top: 100px;
+}
+
+[data-mode="race"] {
+  --strip-top: 135px;
+}
+
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 10px 1px 3px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #ffe3bd;
+  font-size: 14px;
+}
+
+.strip p {
+  margin: 0;
+}
+
+.strip b {
+  display: block;
+  font: 400 16px/1.1 var(--title);
+}
+
+.small-sticker {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  cursor: auto;
+  touch-action: auto;
 }
 
 .status {
@@ -746,6 +801,59 @@ canvas {
   display: none;
 }
 
+.prizes {
+  width: 100%;
+}
+
+.won-stickers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.won-stickers li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  width: min-content;
+  min-width: 82px;
+  font-size: 13px;
+  line-height: 1.1;
+}
+
+.won-stickers canvas {
+  width: 64px;
+  height: 64px;
+}
+
+.won-treat {
+  margin: 8px 0 0;
+  font-size: 15px;
+}
+
+.has-prizes .card-picture {
+  height: clamp(84px, 16cqh, 140px);
+}
+
+@container (max-height: 760px) {
+  .has-many-prizes .card-picture {
+    display: none;
+  }
+
+  .has-many-prizes .won-stickers canvas {
+    width: 56px;
+    height: 56px;
+  }
+
+  .has-many-prizes .choices {
+    gap: 10px;
+  }
+}
+
 .choices {
   display: grid;
   gap: 14px;
@@ -790,7 +898,7 @@ canvas {
 
 [data-shape="wide"] .card {
   grid-template-columns: auto minmax(0, 1fr);
-  align-content: center;
+  align-content: safe center;
   column-gap: 20px;
   row-gap: 8px;
   width: min(100%, 480px);
@@ -804,6 +912,41 @@ canvas {
 
 [data-shape="wide"] .card-title {
   font-size: 27px;
+}
+
+[data-shape="wide"] .card.has-prizes {
+  grid-template: 1fr auto auto auto 1fr / repeat(2, minmax(0, 1fr));
+  width: min(100%, 640px);
+}
+
+[data-shape="wide"] .has-prizes .card-picture {
+  display: none;
+}
+
+[data-shape="wide"] .has-prizes > * {
+  grid-column: 2;
+}
+
+[data-shape="wide"] .has-prizes > .prizes {
+  grid-area: 1 / 1 / -1;
+  align-self: center;
+}
+
+[data-shape="wide"] .has-prizes > .card-title {
+  grid-row: 2;
+}
+
+[data-shape="wide"] .has-prizes > .card-detail {
+  grid-row: 3;
+}
+
+[data-shape="wide"] .has-prizes > .choices {
+  grid-row: 4;
+}
+
+[data-shape="wide"] .won-stickers canvas {
+  width: 72px;
+  height: 72px;
 }
 
 @container (max-height: 400px) {
