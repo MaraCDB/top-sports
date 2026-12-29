@@ -354,8 +354,11 @@ export function drawSticker(canvas, id, { isWon, pictures, detail = DETAIL }) {
   DRAWINGS[id](artPen, stamps);
   Object.assign(canvas, { width: art.width, height: art.height });
   const pen = canvas.getContext('2d');
-  drawBorder(pen, tint(document, art, border), BORDER * detail);
-  pen.drawImage(isWon ? art : tint(document, art, fill), 0, 0);
+  const silhouette = tint(document, art, border);
+  const inside = isWon ? art : tint(document, art, fill);
+  drawBorder(pen, silhouette, BORDER * detail);
+  pen.drawImage(inside, 0, 0);
+  [art, silhouette, inside].forEach((layer) => Object.assign(layer, { width: 0, height: 0 }));
   return [...stamps.missing];
 }
 

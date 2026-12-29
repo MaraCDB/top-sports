@@ -304,6 +304,14 @@ test('a sticker still to win is only a silhouette', () => {
   }
 });
 
+test('the working canvases are freed after the drawing, the sticker is not', () => {
+  for (const isWon of [true, false]) {
+    const { canvas, layers } = draw('jumps', { isWon });
+    assert.ok(layers.every(({ width, height }) => width === 0 && height === 0));
+    assert.deepEqual([canvas.width, canvas.height], [SIDE, SIDE]);
+  }
+});
+
 test('without pictures every sticker still draws the rest and says what it lacks', () => {
   for (const [id, stamps] of Object.entries(STAMPS)) {
     const { art, missing } = draw(id, { pictures: {} });

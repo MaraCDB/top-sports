@@ -79,7 +79,7 @@ function createNode(document) {
     hidden: false,
     children: [],
     dataset: {},
-    style: {},
+    style: { removeProperty() {} },
     classList: { add() {}, remove() {}, toggle() {} },
     append: (...children) => node.children.push(...children),
     replaceChildren: (...children) => (node.children = children),
@@ -106,9 +106,31 @@ const nodesIn = (node) => (node.children ?? []).flatMap((child) => [child, ...no
 const find = (node, isWanted) => nodesIn(node).filter(({ children }) => children).find(isWanted);
 const findClass = (node, name) => find(node, ({ className }) => className.split(' ').includes(name));
 
+/** The history of a browser: going back takes effect only at `arrive`, as in a real page. */
+function createHistory(onArrival) {
+  const entries = [null];
+  let index = 0;
+  let asked = 0;
+  return {
+    replaceState: (state) => (entries[index] = state),
+    pushState(state) {
+      index += 1;
+      entries.splice(index, Infinity, state);
+    },
+    back: () => (asked -= 1),
+    arrive() {
+      index += asked;
+      asked = 0;
+      onArrival({ state: entries[index] });
+    },
+  };
+}
+
 /** A game whose basket match does only what the test says, seen as the player sees and hears it. */
-function startGame(save = createSave()) {
+function startGame(save = createSave(), { isEmbedded = true } = {}) {
   const listeners = {};
+  const pageListeners = {};
+  const history = createHistory((event) => pageListeners.popstate(event));
   const document = {
     visibilityState: 'visible',
     createElement: () => createNode(document),
@@ -118,9 +140,11 @@ function startGame(save = createSave()) {
   let frame = null;
   let now = 0;
   document.body = document.createElement();
+  document.body.querySelector = () => document.createElement();
   document.defaultView = {
+    history,
     matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
-    addEventListener() {},
+    addEventListener: (type, listener) => (pageListeners[type] = listener),
     requestAnimationFrame: (tick) => (frame = tick),
     cancelAnimationFrame: () => (frame = null),
     ResizeObserver: class {
@@ -138,12 +162,13 @@ function startGame(save = createSave()) {
     },
   });
   const root = document.createElement();
-  createGame({ root, keeper: { read: () => save, schedule() {}, flush() {} }, random: () => 0.5, isEmbedded: true });
+  createGame({ root, keeper: { read: () => save, schedule() {}, flush() {} }, random: () => 0.5, isEmbedded });
   const [box, overlay] = root.children;
   listeners.pointerdown.forEach((listener) => listener({ target: { closest: () => box } }));
 
   const press = (area, text) => find(area, (node) => node.className !== 'choices' && node.getAttribute('type') !== null && node.textContent.includes(text)).click();
   const game = {
+    history,
     page: () => box.className,
     strip: () => find(box, (node) => node.getAttribute('role') === 'status'),
     focused: () => document.activeElement,
@@ -337,6 +362,46 @@ test('leaving before the end shows the stickers once in the choice of the mode',
     game.press('Modi');
     assert.equal(game.panel(), null);
   }
+});
+
+test('in the public page the phone Back shows the stickers of the match once', () => {
+  const game = startGame(twoStickersAway(), { isEmbedded: false });
+  const goBack = () => {
+    game.history.back();
+    game.history.arrive();
+  };
+  game.emit(TWO_AT_ONCE);
+  game.play(6);
+  heard();
+  goBack();
+  assert.equal(game.page(), 'screen modes-page');
+  assert.deepEqual(game.panel(), { title: 'Figurine vinte!', stickers: ['Primi canestri', 'Palla di fuoco'], treat: null });
+  assert.deepEqual(heard(), STICKER_SOUND);
+  game.choose('Continua');
+  game.startMatch();
+  goBack();
+  assert.equal(game.page(), 'screen modes-page');
+  assert.equal(game.panel(), null);
+});
+
+test('a result that comes while the page is leaving does not take the stickers away', () => {
+  const game = startGame(twoStickersAway(), { isEmbedded: false });
+  game.emit(TWO_AT_ONCE);
+  game.play(6);
+  heard();
+  game.press('Modi');
+  game.end();
+  game.play(0.1);
+  assert.equal(game.page(), 'screen match-page');
+  game.history.arrive();
+  assert.equal(game.page(), 'screen modes-page');
+  assert.deepEqual(game.panel(), { title: 'Figurine vinte!', stickers: ['Primi canestri', 'Palla di fuoco'], treat: null });
+  assert.deepEqual(heard(), STICKER_SOUND);
+  game.choose('Continua');
+  game.startMatch();
+  game.press('Modi');
+  game.history.arrive();
+  assert.equal(game.panel(), null);
 });
 
 test('leaving with nothing won opens no panel and makes no sound', () => {

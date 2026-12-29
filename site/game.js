@@ -94,7 +94,10 @@ export function createGame({ root, keeper, random, isEmbedded }) {
 
   function leavePage() {
     if (stack.length === 1) return;
-    if (!isEmbedded) return window.history.back();
+    if (!isEmbedded) {
+      screen.leave?.();
+      return window.history.back();
+    }
     stack = navigate(stack, { type: 'back' });
     render();
   }
