@@ -96,7 +96,9 @@ Ogni sport offre alla pagina di gioco lo stesso oggetto. La pagina non sa quale 
 | `draw(pen, view)` | disegna; non cambia mai lo stato |
 | `press()`, `release()`, `cancel()` | premuto, rilasciato, annullato |
 | `aim(x, y)`, `steer(direction, isDown)` | posizione del dito; frecce |
-| `counter()`, `message()`, `result()` | contatore in alto, frase in basso, esito finale |
+| `counter()`, `message()` | contatore in alto, frase in basso |
+| `outcome()` | esito, appena è deciso e niente può più cambiarlo: la pagina lo salva subito, una volta sola |
+| `result()` | lo stesso esito, quando finisce l'ultima animazione: si apre il pannello finale |
 
 `emit(evento)` è l'unico modo in cui uno sport comunica ciò che è successo. Suoni e figurine ascoltano gli eventi: uno sport non suona, non salva e non conosce l'album.
 
