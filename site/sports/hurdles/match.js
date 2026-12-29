@@ -1,4 +1,5 @@
 import { SECONDS } from '../../rules.js';
+import { parkView } from '../park.js';
 import { createCounters } from '../shooting.js';
 import { hurdlesRules, hurdlesTexts } from './rules.js';
 import { STUMBLE, create, isFirst, land, press, release, slipOf, step } from './physics.js';
@@ -6,8 +7,8 @@ import { STUMBLE, create, isFirst, land, press, release, slipOf, step } from './
 const CHEER_SECONDS = 1.1;
 const STUMBLE_SHOWN = 0.75;
 
-/** The track in units of the scene: its height, the part that always fits, where the runner stays and where her feet are. */
-export const TRACK = { height: 634, shownWidth: 390, shownHeight: 610, runnerX: 96, feet: 545 };
+/** Where the runner stays and where her feet are, in units of the park. */
+export const TRACK = { runnerX: 96, feet: 545 };
 
 const HURDLE_MARK = '<svg viewBox="-11 -11 22 22" aria-hidden="true"><path d="M-6-2V9M6-2V9" stroke="#23264d" stroke-width="3" stroke-linecap="round"/><rect x="-10" y="-8" width="20" height="8" rx="2" fill="#fff" stroke="#23264d" stroke-width="2.5"/><path d="M-5-6.5H0L-3-1.5H-7ZM4-6.5H8L6-1.5H2Z" fill="#e0342a"/></svg>';
 
@@ -68,15 +69,9 @@ const MODES = {
   },
 };
 
-/** Where the track falls on a canvas of the given size: pixels per unit, units shown in width, and the unit at the top edge. */
-export function trackView({ width, height }) {
-  const scale = Math.min(width / TRACK.shownWidth, height / TRACK.shownHeight);
-  return { scale, width: width / scale, top: TRACK.height - height / scale };
-}
-
 /** Turns a pointer position on the canvas into units ahead of the runner and above the ground; the match does not need it. */
 export function toField({ x, y }, view) {
-  const { scale, top } = trackView(view);
+  const { scale, top } = parkView(view);
   return { x: x / scale - TRACK.runnerX, y: TRACK.feet - top - y / scale };
 }
 

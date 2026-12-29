@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { drawSky, drawTown, parkView, skyThings, townTiles } from '../site/art/sky.js';
+import { drawSky, drawTown, skyThings, townTiles } from '../site/art/sky.js';
+import { parkView } from '../site/sports/park.js';
 
 const VIEWS = [[404, 824], [1050, 656], [390, 844], [844, 390], [360, 520]].map(([width, height]) => ({ width, height }));
 const TILE = (757 * 440) / 824;

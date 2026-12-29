@@ -25,7 +25,7 @@ const FORBIDDEN = [
 ];
 
 test('a pure file cannot reach the browser, the clock or chance', async () => {
-  for (const filePath of ['site/rules.js', 'site/save.js', 'site/sports/shooting.js', 'site/sports/football/match.js']) {
+  for (const filePath of ['site/rules.js', 'site/save.js', 'site/sports/shooting.js', 'site/sports/park.js', 'site/sports/football/match.js']) {
     for (const code of FORBIDDEN) assert.ok((await problemsIn(`${code}\n`, filePath)).length > 0, `${filePath}: ${code}`);
   }
   assert.deepEqual(await problemsIn('structuredClone({});\n', 'site/progress.js'), []);

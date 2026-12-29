@@ -7,6 +7,7 @@ const PURE_FILES = [
   'site/save.js',
   'site/data.js',
   'site/sports/shooting.js',
+  'site/sports/park.js',
   'site/sports/*/rules.js',
   'site/sports/*/physics.js',
   'site/sports/*/match.js',

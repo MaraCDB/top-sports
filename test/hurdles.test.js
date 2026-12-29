@@ -6,7 +6,8 @@ import { createSave } from '../site/save.js';
 import { createClosing, createLoop } from '../site/screens/match.js';
 import { hurdlesRules, hurdlesTexts } from '../site/sports/hurdles/rules.js';
 import { create, isFirst, press, release, slipOf, step } from '../site/sports/hurdles/physics.js';
-import { createMatch, toField, trackView } from '../site/sports/hurdles/match.js';
+import { createMatch, toField } from '../site/sports/hurdles/match.js';
+import { parkView } from '../site/sports/park.js';
 
 const SPEEDS = [210, 225, 240, 260, 290, 320];
 const DIFFICULTY_IDS = ['easy', 'medium', 'hard'];
@@ -440,7 +441,7 @@ test('a cancelled press only shortens the jump', () => {
 
 test('the track is anchored at the bottom and always shows 390 units in width', () => {
   for (const [width, height] of [[390, 844], [404, 824], [1050, 656], [844, 390]]) {
-    const { scale, width: shown, top } = trackView({ width, height });
+    const { scale, width: shown, top } = parkView({ width, height });
     assert.ok(shown >= 390 - 1e-9 && height / scale >= 610 - 1e-9);
     assert.ok(Math.abs(top + height / scale - 634) < 1e-9);
     const feet = toField({ x: 96 * scale, y: (545 - top) * scale }, { width, height });

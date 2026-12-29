@@ -1,9 +1,9 @@
+import { PARK, parkView } from '../sports/park.js';
 import { FULL, INK } from '../sports/scene.js';
 import { paintShape } from './treats.js';
 
-const WORLD = { height: 634, wall: 440, leastWidth: 390, leastHeight: 610 };
 const TOWN = { width: 757, height: 824, roofs: 340 };
-const UNITS = WORLD.wall / TOWN.height;
+const UNITS = PARK.wall / TOWN.height;
 const TILE = TOWN.width * UNITS;
 const COLORS = [[5, '#4cbee5'], [100, '#4ac1e8'], [200, '#51c2e7'], [300, '#83d9f5'], [360, '#a1e2f3'], [400, '#b0e9fa']];
 const SIZE = { sky: 230, least: 1, most: 1.4 };
@@ -73,15 +73,6 @@ const LANES = [
 ];
 
 const wrap = (value, span) => ((value % span) + span) % span;
-
-/**
- * The world shared by the hurdles run and frisbee on a canvas of the given size in pixels: `scale` is pixels per unit,
- * `width` and `height` the units in sight, `top` the height of the upper edge. The wall is at 440, the bottom at 634.
- */
-export function parkView({ width, height }) {
-  const scale = Math.min(width / WORLD.leastWidth, height / WORLD.leastHeight);
-  return { scale, width: width / scale, height: height / scale, top: WORLD.height - height / scale };
-}
 
 function cloudsIn({ kinds, bottom, speed, spacing, start }, time, { width, size, heightAt }) {
   const scale = CLOUD_SCALE * size;
@@ -192,21 +183,22 @@ function drawCloud(pen, { kind, x, y, scale }) {
   pen.restore();
 }
 
-function enterWorld(pen, { scale, top }) {
+/** Moves a pen in canvas pixels to the units of the park, as given by `parkView`. */
+export function enterPark(pen, { scale, top }) {
   pen.scale(scale, scale);
   pen.translate(0, -top);
 }
 
 /** Paints the still sky over a whole canvas of `view` pixels, then the sun and the clouds after `time` seconds. */
 export function drawSky(pen, view, { time, isCalm }) {
-  const world = parkView(view);
+  const park = parkView(view);
   const { sun, clouds } = skyThings(time, view, isCalm);
   pen.save();
-  enterWorld(pen, world);
-  const shade = pen.createLinearGradient(0, 0, 0, WORLD.wall);
+  enterPark(pen, park);
+  const shade = pen.createLinearGradient(0, 0, 0, PARK.wall);
   COLORS.forEach(([row, color]) => shade.addColorStop(row / TOWN.height, color));
   pen.fillStyle = shade;
-  pen.fillRect(0, world.top, world.width, world.height);
+  pen.fillRect(0, park.top, park.width, park.height);
   drawSun(pen, sun);
   clouds.forEach((cloud) => drawCloud(pen, cloud));
   pen.restore();
@@ -222,15 +214,15 @@ export function townTiles(distance, view) {
 
 /** Paints the picture of the town, down to the wall, when the park has scrolled by `distance` units. */
 export function drawTown(pen, view, image, distance) {
-  const world = parkView(view);
-  const overlap = 0.5 / world.scale;
+  const park = parkView(view);
+  const overlap = 0.5 / park.scale;
   pen.save();
-  enterWorld(pen, world);
+  enterPark(pen, park);
   townTiles(distance, view).forEach(({ x, isMirrored }) => {
     pen.save();
     pen.translate(x + TILE / 2, 0);
     pen.scale(isMirrored ? -1 : 1, 1);
-    pen.drawImage(image, -TILE / 2 - overlap, 0, TILE + 2 * overlap, WORLD.wall);
+    pen.drawImage(image, -TILE / 2 - overlap, 0, TILE + 2 * overlap, PARK.wall);
     pen.restore();
   });
   pen.restore();
