@@ -222,6 +222,11 @@ test('the animal that crosses is the one of the course, in front of the runner o
   assert.deepEqual([90, -80].map(isInFront), [false, true]);
 });
 
+test('the lines of the rolling things have flat ends', () => {
+  const countRoundEnds = (obstacles) => callsTo(paint(stateOf({ race: { obstacles } })), 'stroke').filter(({ lineCap }) => lineCap === 'round').length;
+  CROSSINGS.rolling.forEach((who) => assert.equal(countRoundEnds([obstacle('rolling', 90, { who })]), countRoundEnds([]), who));
+});
+
 test('the rival has the same obstacles in its lane, always standing, with a hurdle where someone crosses', () => {
   const calls = paint(raceState('easy', 60, { obstacles: [obstacle('cone', 90, { hitAt: 2 }), obstacle('animal', 190, { who: 'dog' })] }));
   const [cone] = fillsOf(calls, CONE_COLOR);

@@ -17,7 +17,7 @@ const paintDisc = (pen, x, y, radius, fill, line = 3) => paintOval(pen, fill, x,
 function drawLine(pen, trace, width = 2.5, color = INK) {
   pen.beginPath();
   trace();
-  pen.lineCap = 'round';
+  pen.lineCap = 'butt';
   pen.lineWidth = width;
   pen.strokeStyle = color;
   pen.stroke();
