@@ -4,7 +4,11 @@ import { paintShape } from './treats.js';
 
 const TOWN = { width: 757, height: 824, roofs: 340 };
 const UNITS = PARK.wall / TOWN.height;
-const TILE = TOWN.width * UNITS;
+const TOWN_STRIP = { width: TOWN.width * UNITS, height: PARK.wall, isMirrored: true };
+const CORNER_UNITS = 0.6;
+/** The size in units of park-corner.webp, whose ends meet: every copy is drawn the same way round. */
+export const PARK_CORNER = { width: 1493 * CORNER_UNITS, height: 349 * CORNER_UNITS, isMirrored: false };
+
 const COLORS = [[5, '#4cbee5'], [100, '#4ac1e8'], [200, '#51c2e7'], [300, '#83d9f5'], [360, '#a1e2f3'], [400, '#b0e9fa']];
 const SIZE = { sky: 230, least: 1, most: 1.4 };
 const SUN = { place: 0.27, height: 0.42, radius: 36, rays: 12, outline: 67 };
@@ -204,25 +208,31 @@ export function drawSky(pen, view, { time, isCalm }) {
   pen.restore();
 }
 
-/** The copies of the town in sight when the park has scrolled by `distance` units: `x` is the left side of each, and every other one is mirrored. */
-export function townTiles(distance, view) {
+/**
+ * The copies of a picture of the park in sight when it has scrolled by `distance` units: `x` is the left side of each.
+ * Every other copy of the town is mirrored, those of `PARK_CORNER` never are.
+ */
+export function townTiles(distance, view, strip = TOWN_STRIP) {
   const { width } = parkView(view);
-  const first = Math.floor(distance / TILE);
-  const count = Math.ceil((distance + width) / TILE) - first;
-  return Array.from({ length: count }, (_, index) => ({ x: (first + index) * TILE - distance, isMirrored: (first + index) % 2 !== 0 }));
+  const first = Math.floor(distance / strip.width);
+  const count = Math.ceil((distance + width) / strip.width) - first;
+  return Array.from({ length: count }, (_, index) => ({
+    x: (first + index) * strip.width - distance,
+    isMirrored: strip.isMirrored && (first + index) % 2 !== 0,
+  }));
 }
 
-/** Paints the picture of the town, down to the wall, when the park has scrolled by `distance` units. */
-export function drawTown(pen, view, image, distance) {
+/** Paints a picture of the park, the town or `PARK_CORNER`, down to the wall, when it has scrolled by `distance` units. */
+export function drawTown(pen, view, image, distance, strip = TOWN_STRIP) {
   const park = parkView(view);
   const overlap = 0.5 / park.scale;
   pen.save();
   enterPark(pen, park);
-  townTiles(distance, view).forEach(({ x, isMirrored }) => {
+  townTiles(distance, view, strip).forEach(({ x, isMirrored }) => {
     pen.save();
-    pen.translate(x + TILE / 2, 0);
+    pen.translate(x + strip.width / 2, 0);
     pen.scale(isMirrored ? -1 : 1, 1);
-    pen.drawImage(image, -TILE / 2 - overlap, 0, TILE + 2 * overlap, PARK.wall);
+    pen.drawImage(image, -strip.width / 2 - overlap, PARK.wall - strip.height, strip.width + 2 * overlap, strip.height);
     pen.restore();
   });
   pen.restore();
