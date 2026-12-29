@@ -1,9 +1,8 @@
-import { drawPet } from '../../art/pet.js';
+import { drawPetOfHeight } from '../../art/pet.js';
 import { HELPERS } from './physics.js';
 
 const INK = '#23264d';
 const FULL = Math.PI * 2;
-const PET_UNITS = 275;
 
 function outlined(pen, fill, width = 0.025) {
   pen.fillStyle = fill;
@@ -20,8 +19,7 @@ function drawAnimal(pen, kind, { time, isFreed }, side) {
   const isCarrying = !isFreed && (move === 'hop' || move === 'skate');
   const arms = { roll: [0.6 - wave, 0.6 + wave], fly: [1.5 + flap, 1.5 + flap] }[move] ?? [2.75, 2.75];
   const [armL, armR] = isFreed && move !== 'fly' ? [0.4, 2.4 + wave] : arms;
-  pen.scale(height / PET_UNITS, height / PET_UNITS);
-  drawPet(pen, kind, {
+  drawPetOfHeight(pen, kind, height, {
     t: time,
     happy: 1,
     armL,

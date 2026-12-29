@@ -1,5 +1,6 @@
 const INK = '#23264d';
 const FULL = Math.PI * 2;
+const UNITS = 275;
 const paths = {};
 
 const PALETTES = {
@@ -373,5 +374,13 @@ export function drawPet(pen, kind, pose) {
   pen.restore();
 
   if (areArmsUp) drawArms();
+  pen.restore();
+}
+
+/** Draws a pet like `drawPet`, `height` tall in the units of the pen. */
+export function drawPetOfHeight(pen, kind, height, pose) {
+  pen.save();
+  pen.scale(height / UNITS, height / UNITS);
+  drawPet(pen, kind, pose);
   pen.restore();
 }
