@@ -34,6 +34,12 @@ const ICONS = [
   { target: '../icons/icon-maskable-512.png', side: 512, logoWidth: 0.75 },
 ];
 const ICON_COLOR = '#4fbfe6';
+const RAYS = {
+  path: 'M104 150 L-60 -120 L20 -120 Z M104 150 L80 -120 L140 -120 Z M104 150 L200 -120 L290 -120 Z M104 150 L340 -40 L340 50 Z M104 150 L340 130 L340 200 Z M104 150 L340 290 L340 400 Z M104 150 L240 420 L170 420 Z M104 150 L120 420 L70 420 Z M104 150 L10 420 L-70 420 Z M104 150 L-140 330 L-140 240 Z M104 150 L-140 180 L-140 110 Z M104 150 L-140 50 L-140 -40 Z',
+  color: 'rgba(255,255,255,.2)',
+  vertex: [104, 150],
+  boxFaceWidth: 206,
+};
 
 const pageWith = (files, script) => {
   const images = files.map((file) => `<img src="data:${TYPES[extname(file)]};base64,${readFileSync(file).toString('base64')}">`);
@@ -50,6 +56,13 @@ addEventListener('load', () => {
     pen.imageSmoothingQuality = 'high';
     pen.fillStyle = '${ICON_COLOR}';
     pen.fillRect(0, 0, side, side);
+    pen.save();
+    pen.translate(side / 2, side / 2);
+    pen.scale(side / ${RAYS.boxFaceWidth}, side / ${RAYS.boxFaceWidth});
+    pen.translate(${-RAYS.vertex[0]}, ${-RAYS.vertex[1]});
+    pen.fillStyle = '${RAYS.color}';
+    pen.fill(new Path2D('${RAYS.path}'));
+    pen.restore();
     const width = side * logoWidth;
     const height = (width * logo.naturalHeight) / logo.naturalWidth;
     pen.drawImage(logo, (side - width) / 2, (side - height) / 2, width, height);
