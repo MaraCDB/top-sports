@@ -210,7 +210,7 @@ export function createSounds({ AudioContext = globalThis.AudioContext, random = 
   let isOn = true;
 
   function resume() {
-    if (context.state === 'suspended') quietly(() => context.resume());
+    if (context.state !== 'running') quietly(() => context.resume());
   }
 
   function wake() {

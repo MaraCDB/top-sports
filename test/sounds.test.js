@@ -132,14 +132,16 @@ test('nothing sounds before the first touch or while sounds are off', () => {
   assert.equal(audio.suspended, 1);
 });
 
-test('a suspended context is resumed, but not while sounds are off', () => {
-  const audio = fakeAudio({ state: 'suspended' });
-  const sounds = createSounds({ AudioContext: audio.AudioContext, random: () => 0.5 });
-  sounds.turn(false);
-  sounds.wake();
-  assert.equal(audio.resumed, 0);
-  sounds.turn(true);
-  assert.equal(audio.resumed, 1);
+test('a suspended or interrupted context is resumed, but not while sounds are off', () => {
+  for (const [state, resumed] of [['suspended', 1], ['interrupted', 1], ['running', 0]]) {
+    const audio = fakeAudio({ state });
+    const sounds = createSounds({ AudioContext: audio.AudioContext, random: () => 0.5 });
+    sounds.turn(false);
+    sounds.wake();
+    assert.equal(audio.resumed, 0, state);
+    sounds.turn(true);
+    assert.equal(audio.resumed, resumed, state);
+  }
 });
 
 test('a browser without working audio never stops the game', async () => {
