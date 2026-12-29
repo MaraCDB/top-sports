@@ -26,7 +26,7 @@ Un gioco del Lab di Mara, da solo e non dentro un altro gioco: un campetto di qu
 | Nome definitivo | "Top-Sports" |
 | Documento di design (`docs/superpowers/specs/2026-12-28-top-sports-design.md`) | approvato il 28 dicembre 2026 |
 | Piano di costruzione (`docs/superpowers/plans/2026-12-28-top-sports.md`) | approvato il 29 dicembre 2026 |
-| Gioco definitivo | parte 1 (base e basket) approvata il 29 dicembre 2026; parte 2 (calcio) costruita, Mara la deve provare; poi corsa, frisbee, album e installazione |
+| Gioco definitivo | parte 1 (base e basket) approvata il 29 dicembre 2026; parte 2 (calcio) approvata il 29 dicembre 2026; poi corsa, frisbee, album e installazione |
 
 Il gioco non si inventa da capo: disegni, regole, livelli, tiro e pagine approvati si riprendono. Il codice del mockup però è nato come prova usa e getta, senza test: va riordinato e provato.
 
