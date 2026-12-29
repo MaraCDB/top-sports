@@ -1,0 +1,15 @@
+{
+  "name": "top-sports",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "lint": "eslint .",
+    "start": "npx --yes serve -l 5211 site"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.1"
+  }
+}
