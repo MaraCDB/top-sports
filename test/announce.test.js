@@ -85,6 +85,7 @@ function createNode(document) {
     replaceChildren: (...children) => (node.children = children),
     setAttribute: (name, value) => attributes.set(name, String(value)),
     getAttribute: (name) => attributes.get(name) ?? null,
+    removeAttribute: (name) => attributes.delete(name),
     addEventListener: (type, listener) => (listeners[type] = listener),
     click: () => listeners.click(),
     getContext: () => pen,
@@ -173,6 +174,7 @@ function startGame(save = createSave(), { isEmbedded = true } = {}) {
     strip: () => find(box, (node) => node.getAttribute('role') === 'status'),
     focused: () => document.activeElement,
     press: (text) => press(box, text),
+    pressNamed: (name) => find(box, (node) => node.getAttribute('aria-label') === name).click(),
     choose: (text) => press(overlay, text),
     emit: (event) => emit(event),
     end: (known = ENDED) => (ending = known),
@@ -382,6 +384,23 @@ test('in the public page the phone Back shows the stickers of the match once', (
   goBack();
   assert.equal(game.page(), 'screen modes-page');
   assert.equal(game.panel(), null);
+});
+
+test('in the public page Back from the album returns to the choice of the mode, whatever tabs were opened', () => {
+  const game = startGame(createSave(), { isEmbedded: false });
+  const goBack = () => {
+    game.history.back();
+    game.history.arrive();
+  };
+  goBack();
+  assert.equal(game.page(), 'screen modes-page');
+  game.pressNamed('Album delle figurine');
+  assert.equal(game.page(), 'screen album-page');
+  game.pressNamed('Calcio');
+  game.pressNamed('Frisbee');
+  assert.equal(game.page(), 'screen album-page');
+  goBack();
+  assert.equal(game.page(), 'screen modes-page');
 });
 
 test('a result that comes while the page is leaving does not take the stickers away', () => {

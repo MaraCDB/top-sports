@@ -58,6 +58,7 @@ function createPen() {
   let styles = {};
   let matrix = [1, 0, 0, 1, 0, 0];
   const call = (name, args) => {
+    if (name === 'drawImage') assert.notEqual(args[0].width, 0, 'a browser refuses to draw an empty canvas');
     calls.push({ ...styles, name, args, matrix });
     if (name === 'save') saved.push({ styles: { ...styles }, matrix });
     if (name === 'restore') ({ styles, matrix } = saved.pop());
