@@ -56,7 +56,7 @@ const describeStage = ({ result, stage, texts }) =>
 
 function describeChallenge({ result, best, texts, mode, difficultyName }) {
   const { score, title, remark } = result;
-  const shownBest = texts.showScore?.(mode, best) ?? String(best);
+  const shownBest = best === undefined ? '' : (texts.showScore?.(mode, best) ?? String(best));
   const lead = remark ? `${difficultyName}, ${remark}` : difficultyName;
   const ending = (pose, phrase, isRecord = false) => ({ pose, title, detail: `${lead}. ${phrase}`, button: 'Ancora', isRecord });
   if (isBetter(mode, score, best)) return ending('win', best === undefined ? 'Ecco il tuo primo record!' : `Nuovo record! Prima era ${shownBest}`, true);

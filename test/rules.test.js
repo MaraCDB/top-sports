@@ -129,6 +129,12 @@ test('ending with the first record', () => {
   assert.deepEqual(end(3, undefined), { pose: 'win', title: '3 su 10', detail: 'Facile. Ecco il tuo primo record!', button: 'Ancora', isRecord: true });
 });
 
+test('the first record never asks the sport to write a missing one', () => {
+  const showScore = (mode, score) => score.toFixed(1);
+  const ending = describeEnding({ result: { isStage: false, score: 30.1, title: '30,1 secondi' }, texts: { ...texts, showScore }, mode: 'race', difficultyName: 'Medio' });
+  assert.equal(ending.detail, 'Medio. Ecco il tuo primo record!');
+});
+
 test('ending with nothing made', () => {
   const expected = { pose: 'shock', title: '0 su 10', detail: 'Facile. Ci riprovi?', button: 'Ancora', isRecord: false };
   assert.deepEqual(end(0, undefined), expected);
