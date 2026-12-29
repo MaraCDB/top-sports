@@ -355,6 +355,7 @@ const speed = flight.cruise + Math.min(120, time * 2.4);
 
 **Produce:** `layoutFrisbee(view) -> { disc, dog, gauge, safeTop }`, puro: posizione del disco (96, oppure 250 se il mondo è più largo di 700), del cane (285), della "Spinta" e altezza libera sotto i pulsanti.
 
+- [ ] Sfondo chiesto da Mara il 29 dicembre 2026: sotto il prato, dietro l'altro angolo del parco al posto di `park-town.webp`. [Claude intende `basket-largo.jpg`, da confermare] Il cielo dell'immagine si toglie, con aquilone, uccelli, dirigibile e fumo: scorrono solo case e prato, il cielo resta quello di `sky.js`. Mara lo vede prima della scena.
 - [ ] Scrivi la scena sul cielo del compito 11, con `drawFlyingGull` approvato e ali ferme con `isCalm`.
 - [ ] Test: alla massima altezza (425) il rettangolo del gabbiano con le ali alzate non tocca "‹ Modi", contatore e "Spinta" a 404x824, 392x800, 1050x656, 844x390, 598x374 e 360x574. Se li tocca si sposta la disposizione, non il volo.
 - [ ] Guarda nel browser: a 844x390 nessun oggetto compare dal nulla dentro lo schermo, neanche al lancio.

@@ -134,6 +134,7 @@ Richieste di Mara messe da parte "per dopo":
 1. Corsa: il cielo si muove in modo strano e l'aereo appare al rovescio. Il cielo sta fermo; nuvole e altre cose che passano si disegnano a parte, senza ritagliarle dallo sfondo. Controllare anche il frisbee, che usa lo stesso cielo.
 2. Corsa: pappagallo grande la metà (`drawFlyer` in `mockup/hurdles-surprises.js`, da 62 a 31).
 3. Frisbee: gabbiano ridisegnato e approvato da Mara il 28 dicembre 2026 (`drawFlyingGull` in `mockup/frisbee-rules.js`, si vede in `mockup/gull.html`). Va riportato nel gioco definitivo.
+   Sotto il frisbee ci va un prato, non la pista della corsa, e dietro l'altro angolo del parco, da un'altra immagine di Mara (29 dicembre 2026). [Claude intende `basket-largo.jpg`, da confermare]
 4. Due misure sul computer, le stesse degli altri giochi del Lab. Ogni pagina e ogni sport vanno disegnati e controllati in tutte e due (confermato da Mara il 28 dicembre 2026):
    - **Telefono**, verticale: altezza `min(100vh - 76px, 860px)`, larghezza 0,49 volte l'altezza, mai sotto 360 pixel. Su una finestra di 1440x900 lo schermo è circa 404x824.
    - **Console**, orizzontale: altezza `min(100vh - 186px, (100vw - 390px) / 1.6)`, larghezza 1,6 volte l'altezza. Su una finestra di 1440x900 lo schermo è circa 1050x656.
