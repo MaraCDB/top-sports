@@ -1,10 +1,21 @@
-# Lab: Sport
+# Top-Sports
 
-Gioco del Lab: un campetto con basket, calcio, corsa a ostacoli e frisbee.
+Gioco del Lab: un campetto con basket, calcio, corsa a ostacoli e frisbee. Si gioca su <https://lab.maramelchiori.it/top-sports/>.
 
-Il progetto è in fase di design. In `mockup/` ci sono solo prove usa e getta, non il gioco definitivo. Decisioni, idee scartate e cose da fare: [docs/consegna.md](docs/consegna.md).
+Il gioco è in sviluppo e sta in `site/`: un sito statico, senza build. `publish.json` contiene la scheda per lo scaffale del Lab. Decisioni, idee scartate e cose da fare: [docs/consegna.md](docs/consegna.md).
+
+## Avviare il gioco
+
+```
+npm install
+npm start
+```
+
+Il gioco risponde su `http://localhost:5211/`. Prima di un commit: `npm test` e `npm run lint`.
 
 ## Provare i mockup
+
+In `mockup/` ci sono le prove usa e getta con cui è stato deciso l'aspetto del gioco.
 
 ```
 node mockup/serve.mjs
