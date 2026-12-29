@@ -154,8 +154,8 @@ test('the frisbee is drawn in every state, with and without pictures, and the st
 });
 
 test('the disc flies at 96 units, or at 250 where more than 700 are in sight, and the dog waits at 285', () => {
-  const places = [[390, 780], [700, 610], [701, 610], [1050, 592], [844, 326]].map((size) => layoutFrisbee(viewOf(size)));
-  assert.deepEqual(places.map(({ disc }) => disc), [96, 96, 250, 250, 250]);
+  const places = [[390, 780], [360, 576], [700, 610], [701, 610], [1050, 592], [844, 326]].map((size) => layoutFrisbee(viewOf(size)));
+  assert.deepEqual(places.map(({ disc }) => disc), [96, 96, 96, 250, 250, 250]);
   places.forEach(({ dog, safeTop }) => assert.deepEqual([dog, safeTop], [285, 64]));
 });
 
