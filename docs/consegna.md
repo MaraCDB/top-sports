@@ -26,7 +26,7 @@ Un gioco del Lab di Mara, da solo e non dentro un altro gioco: un campetto di qu
 | Nome definitivo | "Top-Sports" |
 | Documento di design (`docs/superpowers/specs/2026-12-28-top-sports-design.md`) | approvato il 28 dicembre 2026 |
 | Piano di costruzione (`docs/superpowers/plans/2026-12-28-top-sports.md`) | approvato il 29 dicembre 2026 |
-| Gioco definitivo | parte 1 (base e basket) approvata il 29 dicembre 2026; parte 2 (calcio) approvata il 29 dicembre 2026; parte 3 (corsa) approvata il 29 dicembre 2026; parte 4 (frisbee) cominciata il 29 dicembre 2026; poi album e installazione |
+| Gioco definitivo | parte 1 (base e basket) approvata il 29 dicembre 2026; parte 2 (calcio) approvata il 29 dicembre 2026; parte 3 (corsa) approvata il 29 dicembre 2026; parte 4 (frisbee) costruita e controllata il 29 dicembre 2026, da provare con Mara; poi, senza sosta, album e premi, scheda del Lab e pubblicazione; dopo, installazione e resto |
 
 Il gioco non si inventa da capo: disegni, regole, livelli, tiro e pagine approvati si riprendono. Il codice del mockup però è nato come prova usa e getta, senza test: va riordinato e provato.
 
@@ -171,7 +171,7 @@ Vincoli, parole di Mara:
 - "Nessun codice definitivo prima del mio sì."
 - "Non modificare ../top-pop, ../fiori e ../top-pet."
 - "Porte da non usare né fermare: 4173, 4178, 5196, 5197, 5199. Scegline un'altra e controlla prima che sia libera." Il mockup usa la 5210.
-- "Creare il repository remoto e pubblicare: chiedimelo prima. Mai Claude come co-autore nei commit." Il repository c'è già, privato. Renderlo pubblico, pubblicare e aggiornare il server restano da chiedere.
+- "Creare il repository remoto e pubblicare: chiedimelo prima. Mai Claude come co-autore nei commit." Il repository c'è già, privato. Mara ha detto sì al repository pubblico e allo scaffale il 29 dicembre 2026, con frisbee e adesivi pronti e controllati; la scheda (logo, `#4fbfe6`, "in sviluppo") è approvata lo stesso giorno. Sullo scaffale il gioco non va mai prima di Top Pop Ville. Aggiornare il server resta da chiedere.
 
 ## 10. Risposte di Mara alle ultime domande (28 dicembre 2026)
 
