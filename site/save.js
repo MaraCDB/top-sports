@@ -27,8 +27,7 @@ const isAmount = (value) => Number.isFinite(value) && value >= 0;
 const keepKnown = (list, allowed) => (Array.isArray(list) ? allowed.filter((item) => list.includes(item)) : []);
 const union = (first, second) => [...new Set([...first, ...second])];
 
-/** How far a sport has got in what a sticker measures. */
-export const measureOf = ({ totals, animals }, measure) => (measure === 'animals' ? animals.length : totals[measure]);
+const measureOf = ({ totals, animals }, measure) => (measure === 'animals' ? animals.length : totals[measure]);
 
 /** Ids of the stickers whose goal is reached and that are not in the album yet. */
 export function earnedStickers(sportId, sport) {
