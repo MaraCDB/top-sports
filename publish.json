@@ -4,6 +4,6 @@
     "name": "Top-Sports",
     "logo": "assets/logo-card.webp",
     "color": "#4fbfe6",
-    "inDevelopment": true
+    "inDevelopment": false
   }
 }
