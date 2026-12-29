@@ -26,6 +26,7 @@ export const basketTexts = {
   stages: STAGES,
   allStagesDone: 'Hai domato anche il canestro scatenato',
   noneMade: 'Che palla dispettosa! Ci riprovi?',
+  fieldLabel: 'Campo: tieni premuto e rilascia per tirare',
 };
 
 export const basketRules = createMatchRules({ stages: STAGES, difficulties: DIFFICULTIES });

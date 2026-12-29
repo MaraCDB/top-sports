@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { describeEnding } from '../site/rules.js';
 import { placeHome } from '../site/screens/home.js';
 import { difficultyPanel, endingPanel, openEnding, openingChoice, pausePanel, resumePanel } from '../site/screens/panel.js';
+import { SPORT_PARTS } from '../site/sports/index.js';
 
 const texts = {
   allStagesDone: 'Hai domato anche il canestro scatenato',
@@ -107,4 +108,10 @@ test('the home logo keeps its place in the other boxes', () => {
     const { logo } = homeIn(...box.split('x').map(Number));
     assert.deepEqual([Math.round(logo.top), Math.round(logo.width)], expected, box);
   }
+});
+
+test('every playable sport tells a screen reader what its field is and how to play', () => {
+  const fieldLabels = Object.values(SPORT_PARTS).map(({ texts: { fieldLabel } }) => fieldLabel);
+  fieldLabels.forEach((label) => assert.match(label ?? '', /^[A-Z][a-z]+: (tieni premuto|tocca) /));
+  assert.equal(new Set(fieldLabels).size, fieldLabels.length);
 });

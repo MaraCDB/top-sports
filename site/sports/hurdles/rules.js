@@ -44,6 +44,7 @@ export const hurdlesTexts = {
   stages: STAGES,
   allStagesDone: 'Hai finito anche la corsa scatenata',
   noneMade: 'Che capitomboli! Ci riprovi?',
+  fieldLabel: 'Pista: tocca per saltare, tieni premuto per un salto più lungo',
   showScore: (mode, score) => (mode === 'race' ? showSeconds(score) : String(score)),
   picture: (pose) => PICTURES[pose],
 };

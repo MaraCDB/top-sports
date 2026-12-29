@@ -33,6 +33,7 @@ export const footballTexts = {
   stages: STAGES,
   allStagesDone: 'Hai fatto gol anche al portiere scatenato',
   noneMade: 'Che portiere! Ci riprovi?',
+  fieldLabel: 'Porta: tieni premuto e rilascia per tirare',
   picture: (pose) => PICTURES[pose],
 };
 
