@@ -36,7 +36,8 @@ function outline(pen, width = 7) {
   pen.stroke();
 }
 
-function shape(pen, data, fill, width = 7) {
+/** Fills the outline written in the SVG path `data`, then draws it in ink when `width` is not 0. */
+export function paintPath(pen, data, fill, width = 7) {
   const path = pathOf(data);
   pen.fillStyle = fill;
   pen.fill(path);
@@ -85,14 +86,14 @@ const TAILS = {
     fillOval(pen, belly, 30, 2, 24, 23);
     outline(pen);
   },
-  turtle: (pen, [body]) => shape(pen, 'M4-8Q40-14 58 14Q30 26 0 14Z', body),
+  turtle: (pen, [body]) => paintPath(pen, 'M4-8Q40-14 58 14Q30 26 0 14Z', body),
   hamster(pen, [, , , detail]) {
     fillOval(pen, detail, 34, 8, 17, 13, 0.3);
     outline(pen);
   },
   parrot(pen, [body, , shade]) {
-    shape(pen, 'M0-14Q48-4 74 44Q40 52 6 24Z', shade);
-    shape(pen, 'M-6-4Q34 8 50 48Q20 52-6 28Z', body);
+    paintPath(pen, 'M0-14Q48-4 74 44Q40 52 6 24Z', shade);
+    paintPath(pen, 'M-6-4Q34 8 50 48Q20 52-6 28Z', body);
   },
 };
 
@@ -115,7 +116,7 @@ function feet(pen, kind, [body, belly, , detail], step) {
 }
 
 function trunk(pen, kind, [body, belly, shade]) {
-  shape(pen, BODY, body);
+  paintPath(pen, BODY, body);
   pen.save();
   pen.clip(pathOf(BODY));
   pen.globalAlpha = 0.28;
@@ -154,15 +155,15 @@ function arm(pen, kind, [body, belly, shade], side, raise) {
 const EARS = {
   cat: (pen, [body, , , detail]) =>
     mirrored(pen, () => {
-      shape(pen, 'M22-78L80-132Q94-134 95-116L98-22Z', body);
-      shape(pen, 'M50-82L79-108L84-54Z', detail, 0);
+      paintPath(pen, 'M22-78L80-132Q94-134 95-116L98-22Z', body);
+      paintPath(pen, 'M50-82L79-108L84-54Z', detail, 0);
     }),
   rabbit: (pen, [body, , , detail], ear) =>
     mirrored(pen, (side) => {
       pen.translate(34, -70);
       pen.rotate(0.12 + ear * 2 + (side > 0 ? 0.1 : 0));
-      shape(pen, 'M-22 6C-36-60-26-122 2-122C30-122 38-58 22 6Z', body);
-      shape(pen, 'M-10-6C-18-58-12-98 2-98C16-98 20-56 10-6Z', detail, 0);
+      paintPath(pen, 'M-22 6C-36-60-26-122 2-122C30-122 38-58 22 6Z', body);
+      paintPath(pen, 'M-10-6C-18-58-12-98 2-98C16-98 20-56 10-6Z', detail, 0);
     }),
   hamster: (pen, [body, , , detail], ear) =>
     mirrored(pen, () => {
@@ -173,9 +174,9 @@ const EARS = {
       dot(pen, 1, 3, 16, detail);
     }),
   parrot(pen, [body, , shade]) {
-    shape(pen, 'M34-70Q84-84 112-122Q62-136 14-86Z', shade);
-    shape(pen, 'M8-78Q46-104 60-142Q12-138-8-84Z', body);
-    shape(pen, 'M-18-78Q4-108 2-146Q-36-126-36-76Z', shade);
+    paintPath(pen, 'M34-70Q84-84 112-122Q62-136 14-86Z', shade);
+    paintPath(pen, 'M8-78Q46-104 60-142Q12-138-8-84Z', body);
+    paintPath(pen, 'M-18-78Q4-108 2-146Q-36-126-36-76Z', shade);
   },
 };
 
@@ -212,14 +213,14 @@ function dogEars(pen, [, , shade], ear) {
   mirrored(pen, () => {
     pen.translate(66, -72);
     pen.rotate(ear * 2);
-    shape(pen, 'M-8-4C40-30 74 18 60 78C52 104 26 98 20 70C16 38 10 22-8-4Z', shade);
+    paintPath(pen, 'M-8-4C40-30 74 18 60 78C52 104 26 98 20 70C16 38 10 22-8-4Z', shade);
   });
 }
 
 function face(pen, kind, palette) {
   const [body, belly, shade] = palette;
   const isParrot = kind === 'parrot';
-  shape(pen, HEAD, body);
+  paintPath(pen, HEAD, body);
   pen.save();
   pen.clip(pathOf(HEAD));
   pen.globalAlpha = 0.24;
@@ -278,9 +279,9 @@ function beak(pen, [, , , detail], mouth) {
   pen.save();
   pen.translate(-26, 30);
   pen.rotate(-mouth * 0.5);
-  shape(pen, `M-22-4Q-20 ${20 + mouth * 16}-2 ${22 + mouth * 14}Q14 ${18 + mouth * 8} 16-4Z`, mouth > 0.05 ? '#b8402a' : '#5a4f7a', 6);
+  paintPath(pen, `M-22-4Q-20 ${20 + mouth * 16}-2 ${22 + mouth * 14}Q14 ${18 + mouth * 8} 16-4Z`, mouth > 0.05 ? '#b8402a' : '#5a4f7a', 6);
   pen.restore();
-  shape(pen, 'M-6-14Q12 4 2 30Q-10 36-26 36Q-38 40-42 62Q-46 68-52 62Q-74 32-64 6Q-52-22-24-24Q-12-22-6-14Z', detail, 6);
+  paintPath(pen, 'M-6-14Q12 4 2 30Q-10 36-26 36Q-38 40-42 62Q-46 68-52 62Q-74 32-64 6Q-52-22-24-24Q-12-22-6-14Z', detail, 6);
   pen.globalAlpha = 0.6;
   fillOval(pen, '#fff', -50, 8, 6, 13, 0.35);
   pen.globalAlpha = 1;
@@ -325,7 +326,7 @@ function muzzle(pen, kind, palette, mouth) {
   if (mouth > 0.05) openMouth(pen, mouth);
   else closedMouth(pen, kind);
   if (kind === 'turtle') [-13, 13].forEach((x) => dot(pen, x, 26, 4.5, INK));
-  else shape(pen, 'M-12 20Q0 12 12 20Q10 32 0 34Q-10 32-12 20Z', kind === 'dog' ? INK : '#f0637f', kind === 'dog' ? 0 : 5);
+  else paintPath(pen, 'M-12 20Q0 12 12 20Q10 32 0 34Q-10 32-12 20Z', kind === 'dog' ? INK : '#f0637f', kind === 'dog' ? 0 : 5);
   if (kind === 'cat' || kind === 'hamster') {
     pen.strokeStyle = INK;
     pen.lineWidth = 4;

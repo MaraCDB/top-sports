@@ -50,6 +50,16 @@ export function paintShape(pen, fill, trace, line = 0) {
   pen.stroke();
 }
 
+/** Paints an oval centred on a point, outlined in ink when `line` is not 0. */
+export function paintOval(pen, fill, x, y, radiusX, radiusY, line = 0, turn = 0) {
+  paintShape(pen, fill, () => pen.ellipse(x, y, radiusX, radiusY, turn, 0, FULL), line);
+}
+
+/** Paints a box with round corners from its upper left corner, outlined in ink unless `line` is 0. */
+export function paintBox(pen, fill, x, y, width, height, corners, line = 3) {
+  paintShape(pen, fill, () => pen.roundRect(x, y, width, height, corners), line);
+}
+
 function traceMeatball(pen) {
   const bumps = 11;
   pen.moveTo(95, 0);
@@ -119,4 +129,107 @@ export function drawMeatball(pen, radius) {
   pen.strokeStyle = INK;
   pen.stroke();
   pen.restore();
+}
+
+const SCOOPS = [{ fill: '#fff0c9', shine: '#ffffff' }, { fill: '#7a4a2c', shine: '#b07a52' }, { fill: '#ff8fb8', shine: '#ffd3e4' }];
+export const MELTED_COLORS = ['#ff8fb8', '#fff0c9', '#8fe0c0', '#ffc629'];
+
+function paintScoop(pen, { fill, shine }, x, y, radiusX, radiusY) {
+  paintOval(pen, fill, x, y, radiusX, radiusY, 3);
+  paintOval(pen, shine, x - radiusX * 0.4, y - radiusY * 0.4, radiusX * 0.24, radiusY * 0.18, 0, -0.5);
+}
+
+function paintCup(pen, width, height) {
+  const reach = width / 2;
+  paintShape(pen, '#45b7f0', () => {
+    [[-reach, -height * 0.36], [reach, -height * 0.36], [reach - 8, 0], [-reach + 8, 0]].forEach(([x, y]) => pen.lineTo(x, y));
+    pen.closePath();
+  }, 3);
+}
+
+const ICE_CREAMS = {
+  cone(pen, width, height) {
+    const reach = width / 2;
+    paintShape(pen, '#ff8fb8', () => {
+      pen.moveTo(-reach, 0);
+      pen.quadraticCurveTo(-reach - 2, -12, -6, -12);
+      pen.lineTo(6, -12);
+      pen.quadraticCurveTo(reach + 2, -12, reach, 0);
+      pen.closePath();
+    }, 3);
+    paintShape(pen, '#eeb25f', () => {
+      pen.moveTo(-9, -9);
+      pen.lineTo(0, -height);
+      pen.lineTo(9, -9);
+      pen.closePath();
+    }, 3);
+    pen.beginPath();
+    [[-5, -11, 3, -21], [1, -11, 5, -16], [5, -11, -3, -21], [-1, -11, -5, -16]].forEach(([x, y, toX, toY]) => {
+      pen.moveTo(x, y);
+      pen.lineTo(toX, toY);
+    });
+    pen.lineWidth = 1.4;
+    pen.strokeStyle = '#a9682a';
+    pen.stroke();
+  },
+  hurdle(pen, width, height) {
+    const paintLolly = (fill) => paintBox(pen, fill, -width / 2, -height, width, height - 10, [9, 9, 3, 3]);
+    paintBox(pen, '#f1d29b', -3, -14, 6, 14, 2);
+    paintLolly('#ff5a4e');
+    pen.save();
+    pen.clip();
+    paintShape(pen, '#ffc629', () => pen.rect(-width, -height + 12, width * 2, 11));
+    paintShape(pen, '#45b7f0', () => pen.rect(-width, -height + 23, width * 2, 14));
+    pen.restore();
+    paintBox(pen, '#ffffffb0', -width / 2 + 4, -height + 6, 3, 18, 2, 0);
+    paintLolly('transparent');
+  },
+  tyres(pen, width, height) {
+    const reach = width / 2;
+    SCOOPS.forEach((scoop, index) => paintScoop(pen, scoop, 0, -height * [0.4, 0.6, 0.8][index], reach - 1 - index * 3, height * 0.17));
+    paintOval(pen, '#e5342b', 0, -height + 1, 4.5, 4.5, 2.5);
+    paintCup(pen, width, height);
+    paintShape(pen, '#ffffff', () => pen.rect(-reach + 5, -height * 0.23, width - 10, 5));
+  },
+};
+
+/** Draws the ice cream, the hurdles prize, that takes the place of a `cone`, a `hurdle` or the `tyres`: it stands on the origin with the same size. */
+export const drawIceCream = (pen, kind, width, height) => ICE_CREAMS[kind](pen, width, height);
+
+/** Draws the ice cream cup falling apart, `fallen` going from 0 to 1. */
+export function drawSpilledCup(pen, width, height, fallen) {
+  pen.save();
+  pen.translate(-22 * fallen, -10 * fallen);
+  pen.rotate(-1.5 * fallen);
+  paintCup(pen, width, height);
+  pen.restore();
+  SCOOPS.forEach((scoop, index) => paintScoop(pen, scoop, (8 + index * 30) * fallen, -13 - height * [0.24, 0.44, 0.64][index] * (1 - fallen), 15, 12));
+}
+
+function traceMelted(pen, reach) {
+  pen.moveTo(-reach, 1);
+  pen.bezierCurveTo(-reach, -10, -reach * 0.62, -8, -reach * 0.46, -11);
+  pen.bezierCurveTo(-reach * 0.2, -16, reach * 0.1, -9, reach * 0.34, -12);
+  pen.bezierCurveTo(reach * 0.62, -15, reach, -9, reach, 1);
+  pen.bezierCurveTo(reach, 11, reach * 0.66, 8, reach * 0.42, 12);
+  pen.bezierCurveTo(reach * 0.14, 16, -reach * 0.12, 9, -reach * 0.4, 12);
+  pen.bezierCurveTo(-reach * 0.72, 15, -reach, 10, -reach, 1);
+  pen.closePath();
+}
+
+/** Draws a puddle of melted ice cream, `width` wide, centred on the origin. */
+export function drawMeltedIceCream(pen, width) {
+  const reach = width / 2;
+  const [pink, cream, mint, yellow] = MELTED_COLORS;
+  paintShape(pen, pink, () => traceMelted(pen, reach));
+  pen.save();
+  pen.clip();
+  paintOval(pen, mint, -reach * 0.62, 6, reach * 0.36, 9);
+  paintOval(pen, cream, reach * 0.04, -7, reach * 0.36, 8);
+  paintOval(pen, yellow, reach * 0.66, 5, reach * 0.36, 10);
+  [[-0.66, -5, 0.4, '#45b7f0'], [-0.3, 5, -0.5, '#ffffff'], [0.02, -5, 0.2, '#ff5a4e'], [0.2, 6, 0.6, '#45b7f0'], [0.52, -6, -0.4, '#ffffff'], [0.72, 4, 0.5, '#ff5a4e']].forEach(
+    ([place, y, turn, fill]) => paintTurned(pen, reach * place, y, turn, () => paintBox(pen, fill, -4, -1.5, 8, 3, 1.5, 0)),
+  );
+  pen.restore();
+  paintShape(pen, 'transparent', () => traceMelted(pen, reach), 3);
 }

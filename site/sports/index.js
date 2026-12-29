@@ -4,6 +4,9 @@ import { drawScene as drawCourt, loadPictures as loadCourtPictures } from './bas
 import { createMatch as createFootballMatch, toField as toPitch } from './football/match.js';
 import { footballTexts } from './football/rules.js';
 import { drawScene as drawPitch, loadPictures as loadPitchPictures } from './football/scene.js';
+import { createMatch as createHurdlesMatch, toField as toTrack } from './hurdles/match.js';
+import { hurdlesTexts } from './hurdles/rules.js';
+import { drawScene as drawTrack, loadPictures as loadTrackPictures } from './hurdles/scene.js';
 
 /**
  * The parts of every sport that is ready to be played, by sport id:
@@ -12,4 +15,5 @@ import { drawScene as drawPitch, loadPictures as loadPitchPictures } from './foo
 export const SPORT_PARTS = {
   basket: { texts: basketTexts, createMatch: createBasketMatch, toField: toCourt, loadPictures: loadCourtPictures, drawScene: drawCourt },
   football: { texts: footballTexts, createMatch: createFootballMatch, toField: toPitch, loadPictures: loadPitchPictures, drawScene: drawPitch },
+  hurdles: { texts: hurdlesTexts, createMatch: createHurdlesMatch, toField: toTrack, loadPictures: loadTrackPictures, drawScene: drawTrack },
 };

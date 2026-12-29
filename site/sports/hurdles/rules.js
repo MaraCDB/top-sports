@@ -28,6 +28,9 @@ const COURSES = {
   }),
 };
 
+const picture = (name) => `art/runner-${name}.webp`;
+const PICTURES = { ready: picture('ready'), hold: picture('ready'), win: picture('happy'), spin: picture('jump'), shock: picture('stumble'), run: picture('run') };
+
 const showSeconds = (seconds) => `${seconds.toFixed(1).replace('.', ',')} secondi`;
 
 export const hurdlesTexts = {
@@ -42,6 +45,7 @@ export const hurdlesTexts = {
   allStagesDone: 'Hai finito anche la corsa scatenata',
   noneMade: 'Che capitomboli! Ci riprovi?',
   showScore: (mode, score) => (mode === 'race' ? showSeconds(score) : String(score)),
+  picture: (pose) => PICTURES[pose],
 };
 
 export const hurdlesRules = {

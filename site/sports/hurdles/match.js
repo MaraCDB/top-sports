@@ -29,6 +29,7 @@ const HITS = {
   doughnut: 'Una ciambella gigante! Continua a correre',
   paper: 'Carta igienica in fuga! Continua a correre',
 };
+const TREAT_HITS = { ...HITS, tyres: 'Patatrac! Per la coppa tieni premuto', puddle: 'Splash! Per il gelato sciolto tieni premuto' };
 const RIVALS = { turtle: 'la tartaruga', cat: 'il gattino', rabbit: 'il coniglietto' };
 
 const countMade = (made) => (made === 1 ? '1 ostacolo' : `${made} ostacoli`);
@@ -86,18 +87,20 @@ function poseOf({ phase, slip, race }) {
 
 /**
  * A hurdles match: `state` is what the scene draws, `emit` receives the events of the run.
+ * `state.time` never stops, for the sky; with `hasTreat` the bumps are told with ice creams, and nothing else changes.
  * `outcome()` is known at the finish line or when the clock stops, `result()` is the same once the runner has landed and cheered.
  */
-export function createMatch({ mode, stage, difficulty, random, emit }) {
+export function createMatch({ mode, stage, difficulty, hasTreat, random, emit }) {
   const { sections, options } = hurdlesRules.courseOf({ mode, stage, difficulty });
   const race = create(sections, options, random);
-  const state = { phase: 'ready', pose: 'ready', slip: null, race };
+  const state = { phase: 'ready', pose: 'ready', slip: null, time: 0, race };
+  const hitMessages = hasTreat ? TREAT_HITS : HITS;
   const rules = MODES[mode];
   let message = rules.hint({ stage, race });
   let cheeredFor = 0;
 
   function report(event) {
-    if (event.type === 'hit') message = HITS[event.who ?? event.kind];
+    if (event.type === 'hit') message = hitMessages[event.who ?? event.kind];
     emit(event);
   }
 
@@ -121,6 +124,7 @@ export function createMatch({ mode, stage, difficulty, random, emit }) {
   return {
     state,
     update(dt) {
+      state.time += dt;
       if (state.phase === 'running') run(dt);
       else if (state.phase === 'cheering') cheer(dt);
       state.slip = state.phase === 'running' ? slipOf(race) : null;
