@@ -3,7 +3,7 @@
   "short_name": "Top-Sports",
   "description": "Gioca a basket, calcio, corsa a ostacoli e frisbee e completa l'album delle figurine.",
   "lang": "it",
-  "id": "./",
+  "id": "/top-sports/",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

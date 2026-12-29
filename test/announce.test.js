@@ -196,6 +196,7 @@ function startGame(save = createSave(), { isEmbedded = true, serviceWorker } = {
       listeners.fullscreenchange.forEach((listener) => listener());
     },
     show: () => listeners.visibilitychange.forEach((listener) => listener()),
+    parts: () => root.children.length,
     page: () => box.className,
     strip: () => find(box, (node) => node.getAttribute('role') === 'status'),
     focused: () => document.activeElement,
@@ -506,6 +507,7 @@ test('a new version never reloads during a match, with a panel open or away from
   game.press('Gioca');
   game.goBack();
   assert.deepEqual(game.done, ['flush', 'reload']);
+  assert.equal(game.parts(), 2);
 });
 
 test('a new version reloads at once the page that is on the home', () => {

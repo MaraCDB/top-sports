@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#4bbde8">
   <title>Top-Sports</title>
+  <script>
+    if (navigator.serviceWorker?.controller) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!document.querySelector('#game > *')) location.reload();
+      });
+    }
+  </script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">

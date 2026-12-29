@@ -174,11 +174,58 @@ test('changes to the published site come with a new cache name', (context) => {
   );
 });
 
+function openPage({ hasServiceWorker = true, hasController = true } = {}) {
+  const page = readFileSync(new URL('index.html', SITE), 'utf8');
+  const script = page.match(/<head>[\s\S]*?<script>([\s\S]*?)<\/script>[\s\S]*?<\/head>/)[1];
+  const listeners = {};
+  const serviceWorker = { controller: hasController ? {} : null, addEventListener: (type, listener) => (listeners[type] = listener) };
+  let isStarted = false;
+  let reloads = 0;
+  runInNewContext(script, {
+    navigator: hasServiceWorker ? { serviceWorker } : {},
+    document: { querySelector: (selector) => (selector === '#game > *' && isStarted ? {} : null) },
+    location: { reload: () => (reloads += 1) },
+  });
+  return {
+    start: () => (isStarted = true),
+    takeOver: () => listeners.controllerchange?.(),
+    reloads: () => reloads,
+  };
+}
+
+test('a new version that takes over before the game has started reloads the page', () => {
+  const page = openPage();
+  assert.equal(page.reloads(), 0);
+  page.takeOver();
+  assert.equal(page.reloads(), 1);
+});
+
+test('a new version that takes over once the game has started is left to the game', () => {
+  const page = openPage();
+  page.start();
+  page.takeOver();
+  assert.equal(page.reloads(), 0);
+});
+
+test('the first installation and a browser without service workers never reload a page that is loading', () => {
+  for (const settings of [{ hasController: false }, { hasServiceWorker: false }]) {
+    const page = openPage(settings);
+    page.takeOver();
+    assert.equal(page.reloads(), 0, JSON.stringify(settings));
+  }
+});
+
+test('the page listens before anything can delay it, and leaves the game empty until it starts', () => {
+  const page = readFileSync(new URL('index.html', SITE), 'utf8');
+  assert.ok(page.indexOf('<script>') < page.indexOf('rel="stylesheet"'));
+  assert.ok(page.includes('<div id="game"></div>'));
+});
+
 test('the manifest and the page point to files that exist, with relative paths and the same color', () => {
   const manifest = JSON.parse(readFileSync(new URL('manifest.webmanifest', SITE), 'utf8'));
   const page = readFileSync(new URL('index.html', SITE), 'utf8');
   assert.deepEqual([manifest.name, manifest.short_name], ['Top-Sports', 'Top-Sports']);
-  assert.deepEqual([manifest.id, manifest.start_url, manifest.scope], ['./', './', './']);
+  assert.deepEqual([manifest.id, manifest.start_url, manifest.scope], ['/top-sports/', './', './']);
   assert.equal(manifest.theme_color, page.match(/<meta name="theme-color" content="([^"]+)"/)[1]);
   assert.deepEqual(manifest.icons.map(({ sizes, purpose }) => [sizes, purpose]), [['192x192', undefined], ['512x512', undefined], ['512x512', 'maskable']]);
   for (const { src, sizes } of manifest.icons) {
