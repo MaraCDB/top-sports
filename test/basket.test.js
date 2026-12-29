@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CHARGE_SECONDS, STEP } from '../site/rules.js';
 import { basketRules, basketTexts } from '../site/sports/basket/rules.js';
-import { HELPERS, START, launch, perfectForce, step } from '../site/sports/basket/physics.js';
+import { BALL, BOARD, BOARD_Z, HELPERS, START, launch, perfectForce, step } from '../site/sports/basket/physics.js';
 import { courtView, createMatch, toField } from '../site/sports/basket/match.js';
 
 const PERFECT_HOLD = perfectForce(2.5) * CHARGE_SECONDS;
@@ -271,4 +271,15 @@ test('a frame change during the charge does not change the shot', () => {
     return { events, message: match.message(), label: match.counter().label };
   };
   assert.deepEqual(play(CONSOLE), play(PHONE));
+});
+
+test('in a wide box the highest board stays under the clouds and the force ring inside', () => {
+  [{ width: 1050, height: 592 }, { width: 598, height: 310 }, { width: 844, height: 326 }].forEach((box) => {
+    const { scale, project } = courtView({ ...box, isWide: true });
+    const board = project(0.8, 2.7 + BOARD.above, BOARD_Z);
+    const hand = project(START.x, START.y, START.z);
+    const cloudBottom = (141 / 530) * 0.75 * box.height;
+    assert.equal(board.y - 2 * scale > cloudBottom, true);
+    assert.equal(hand.y + BALL * hand.size + 22 * scale < box.height, true);
+  });
 });

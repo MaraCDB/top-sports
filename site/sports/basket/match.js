@@ -17,6 +17,7 @@ import {
 
 const HAND = { side: 0.52, lowest: 1, highest: 1.9, aboveFinger: 46 };
 const FIELD = { width: 390, height: 610, focal: 850, horizon: 0.44 };
+const WIDE_FIELD = { ...FIELD, height: 640 };
 const STEERING_SPEED = { side: 0.7, height: 0.9 };
 const HOOP_HEIGHT = 2.5;
 const REACH = { side: 0.8, height: 0.2 };
@@ -78,12 +79,16 @@ function explainMiss({ gap, offset }) {
   return gap < 0 ? 'Corto: serve più forza' : 'Lungo: serve meno forza';
 }
 
-/** Where the court falls on a canvas of the given size: `project` turns a point in metres into pixels and pixels per metre. */
-export function courtView({ width, height }) {
-  const scale = Math.min(width / FIELD.width, height / FIELD.height);
+/**
+ * Where the court falls on a canvas of the given size: `project` turns a point in metres into pixels and pixels per metre.
+ * A wide canvas shows it a little smaller, so that the board stays under the painted clouds and the force ring inside.
+ */
+export function courtView({ width, height, isWide }) {
+  const field = isWide ? WIDE_FIELD : FIELD;
+  const scale = Math.min(width / field.width, height / field.height);
   const project = (x, y, z) => {
-    const size = (FIELD.focal * scale) / (z - CAMERA.z);
-    return { x: width / 2 + x * size, y: height * FIELD.horizon - (y - CAMERA.y) * size, size };
+    const size = (field.focal * scale) / (z - CAMERA.z);
+    return { x: width / 2 + x * size, y: height * field.horizon - (y - CAMERA.y) * size, size };
   };
   return { scale, project };
 }

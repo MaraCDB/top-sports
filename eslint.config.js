@@ -5,7 +5,7 @@ export default [
   { ignores: ['mockup/', '.superpowers/'] },
   js.configs.recommended,
   { files: ['site/**/*.js'], languageOptions: { globals: globals.browser } },
-  { files: ['test/**/*.js', 'eslint.config.js'], languageOptions: { globals: globals.node } },
+  { files: ['test/**/*.js', 'tools/**/*.mjs', 'eslint.config.js'], languageOptions: { globals: globals.node } },
   {
     files: ['site/**/*.js'],
     ignores: ['site/storage.js', 'site/frame.js'],
