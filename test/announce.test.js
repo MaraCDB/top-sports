@@ -127,8 +127,22 @@ function createHistory(onArrival) {
   };
 }
 
+/** The service worker of a browser whose page already runs a saved copy. */
+function createServiceWorker() {
+  const listeners = {};
+  const worker = {
+    controller: {},
+    asked: 0,
+    addEventListener: (type, listener) => (listeners[type] = listener),
+    getRegistration: async () => ({ update: async () => (worker.asked += 1) }),
+    takeOver: () => listeners.controllerchange(),
+  };
+  return worker;
+}
+
 /** A game whose basket match does only what the test says, seen as the player sees and hears it. */
-function startGame(save = createSave(), { isEmbedded = true } = {}) {
+function startGame(save = createSave(), { isEmbedded = true, serviceWorker } = {}) {
+  const done = [];
   const listeners = {};
   const pageListeners = {};
   const history = createHistory((event) => pageListeners.popstate(event));
@@ -144,6 +158,7 @@ function startGame(save = createSave(), { isEmbedded = true } = {}) {
   document.body.querySelector = () => document.createElement();
   document.defaultView = {
     history,
+    location: { reload: () => done.push('reload') },
     matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
     addEventListener: (type, listener) => (pageListeners[type] = listener),
     requestAnimationFrame: (tick) => (frame = tick),
@@ -163,13 +178,24 @@ function startGame(save = createSave(), { isEmbedded = true } = {}) {
     },
   });
   const root = document.createElement();
-  createGame({ root, keeper: { read: () => save, schedule() {}, flush() {} }, random: () => 0.5, isEmbedded });
+  createGame({ root, keeper: { read: () => save, schedule() {}, flush: () => done.push('flush') }, random: () => 0.5, isEmbedded, serviceWorker });
   const [box, overlay] = root.children;
   listeners.pointerdown.forEach((listener) => listener({ target: { closest: () => box } }));
 
   const press = (area, text) => find(area, (node) => node.className !== 'choices' && node.getAttribute('type') !== null && node.textContent.includes(text)).click();
   const game = {
     history,
+    done,
+    goBack(pages = 1) {
+      for (let count = 0; count < pages; count += 1) history.back();
+      history.arrive();
+    },
+    pressKey: (code) => pageListeners.keydown({ code, preventDefault() {} }),
+    fillScreen(isFull) {
+      document.fullscreenElement = isFull ? document.body : null;
+      listeners.fullscreenchange.forEach((listener) => listener());
+    },
+    show: () => listeners.visibilitychange.forEach((listener) => listener()),
     page: () => box.className,
     strip: () => find(box, (node) => node.getAttribute('role') === 'status'),
     focused: () => document.activeElement,
@@ -368,38 +394,30 @@ test('leaving before the end shows the stickers once in the choice of the mode',
 
 test('in the public page the phone Back shows the stickers of the match once', () => {
   const game = startGame(twoStickersAway(), { isEmbedded: false });
-  const goBack = () => {
-    game.history.back();
-    game.history.arrive();
-  };
   game.emit(TWO_AT_ONCE);
   game.play(6);
   heard();
-  goBack();
+  game.goBack();
   assert.equal(game.page(), 'screen modes-page');
   assert.deepEqual(game.panel(), { title: 'Figurine vinte!', stickers: ['Primi canestri', 'Palla di fuoco'], treat: null });
   assert.deepEqual(heard(), STICKER_SOUND);
   game.choose('Continua');
   game.startMatch();
-  goBack();
+  game.goBack();
   assert.equal(game.page(), 'screen modes-page');
   assert.equal(game.panel(), null);
 });
 
 test('in the public page Back from the album returns to the choice of the mode, whatever tabs were opened', () => {
   const game = startGame(createSave(), { isEmbedded: false });
-  const goBack = () => {
-    game.history.back();
-    game.history.arrive();
-  };
-  goBack();
+  game.goBack();
   assert.equal(game.page(), 'screen modes-page');
   game.pressNamed('Album delle figurine');
   assert.equal(game.page(), 'screen album-page');
   game.pressNamed('Calcio');
   game.pressNamed('Frisbee');
   assert.equal(game.page(), 'screen album-page');
-  goBack();
+  game.goBack();
   assert.equal(game.page(), 'screen modes-page');
 });
 
@@ -460,5 +478,93 @@ test('there is a trial save for each sport, valid and one step from the full pag
     assert.deepEqual(stickers, [missing.id]);
     assert.equal(treat, true);
     assert.equal(hasTreat(state, sportId), true);
+  }
+});
+
+test('a new version never reloads during a match, with a panel open or away from the home page, then reloads there once', () => {
+  const serviceWorker = createServiceWorker();
+  const game = startGame(createSave(), { isEmbedded: false, serviceWorker });
+  serviceWorker.takeOver();
+  game.play(1);
+  assert.deepEqual(game.done, []);
+  game.hide();
+  assert.equal(game.panel().title, 'Pausa');
+  game.done.length = 0;
+  serviceWorker.takeOver();
+  game.show();
+  game.choose('Continua');
+  assert.deepEqual(game.done, []);
+  for (const page of ['screen modes-page', 'screen sports-page']) {
+    game.goBack();
+    assert.equal(game.page(), page);
+    assert.deepEqual(game.done, []);
+  }
+  game.goBack();
+  assert.equal(game.page(), 'screen home-page');
+  assert.deepEqual(game.done, ['flush', 'reload']);
+  serviceWorker.takeOver();
+  game.press('Gioca');
+  game.goBack();
+  assert.deepEqual(game.done, ['flush', 'reload']);
+});
+
+test('a new version reloads at once the page that is on the home', () => {
+  const serviceWorker = createServiceWorker();
+  const game = startGame(createSave(), { isEmbedded: false, serviceWorker });
+  game.goBack(3);
+  assert.equal(game.page(), 'screen home-page');
+  assert.deepEqual(game.done, []);
+  serviceWorker.takeOver();
+  assert.deepEqual(game.done, ['flush', 'reload']);
+});
+
+test('the first installation does not reload the home page', () => {
+  const serviceWorker = { ...createServiceWorker(), controller: null };
+  const game = startGame(createSave(), { isEmbedded: false, serviceWorker });
+  game.goBack(3);
+  serviceWorker.takeOver();
+  assert.deepEqual(game.done, []);
+});
+
+test('a new version does not take the full screen away: it waits until the player leaves it', () => {
+  const serviceWorker = createServiceWorker();
+  const game = startGame(createSave(), { isEmbedded: false, serviceWorker });
+  game.goBack(3);
+  game.fillScreen(true);
+  serviceWorker.takeOver();
+  game.press('Gioca');
+  game.goBack();
+  assert.equal(game.page(), 'screen home-page');
+  assert.deepEqual(game.done, []);
+  game.fillScreen(false);
+  assert.deepEqual(game.done, ['flush', 'reload']);
+});
+
+test('the prizes shown on the home page are seen before a new version reloads it', () => {
+  for (const close of [(game) => game.choose('Continua'), (game) => game.pressKey('Escape')]) {
+    const serviceWorker = createServiceWorker();
+    const game = startGame(twoStickersAway(), { isEmbedded: false, serviceWorker });
+    game.emit(TWO_AT_ONCE);
+    serviceWorker.takeOver();
+    game.goBack(3);
+    assert.equal(game.page(), 'screen home-page');
+    assert.equal(game.panel().title, 'Figurine vinte!');
+    assert.deepEqual(game.done, []);
+    close(game);
+    assert.deepEqual(game.done, ['flush', 'reload']);
+  }
+});
+
+test('the page looks for a new version each time it becomes visible, not when it is hidden', async () => {
+  const serviceWorker = createServiceWorker();
+  const game = startGame(createSave(), { isEmbedded: false, serviceWorker });
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  game.hide();
+  await settle();
+  assert.equal(serviceWorker.asked, 0);
+  for (const times of [1, 2]) {
+    game.show();
+    await settle();
+    assert.equal(serviceWorker.asked, times);
   }
 });

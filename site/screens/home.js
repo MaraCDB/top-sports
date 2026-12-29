@@ -1,3 +1,4 @@
+import { offersFullScreen } from '../device.js';
 import { element, icon } from './dom.js';
 
 const LAB_URL = 'https://lab.maramelchiori.it/';
@@ -43,7 +44,7 @@ function offerFullScreen(button) {
   const window = document.defaultView;
   const installed = window.matchMedia('(display-mode: fullscreen), (display-mode: standalone)');
   const refresh = () => {
-    button.hidden = !document.fullscreenEnabled || Boolean(document.fullscreenElement) || installed.matches || window !== window.top;
+    button.hidden = !offersFullScreen({ enabled: document.fullscreenEnabled, embedded: window !== window.top, installed: installed.matches, full: document.fullscreenElement });
   };
   button.addEventListener('click', () => document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}));
   document.addEventListener('fullscreenchange', refresh);

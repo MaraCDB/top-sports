@@ -1,6 +1,7 @@
 import { playerUrl } from './art/player.js';
 import { connectControls, createControls, nextFocus } from './controls.js';
 import { SPORTS, TREATS } from './data.js';
+import { createUpdates } from './device.js';
 import { createFrame } from './frame.js';
 import { applyEvent } from './progress.js';
 import { describeEnding } from './rules.js';
@@ -37,8 +38,11 @@ export function recordEvent({ state, sportId, event, keeper, sounds }) {
 
 const pictureOf = (texts, pose) => texts.picture?.(pose) ?? playerUrl(pose);
 
-/** Starts the game inside `root`; `keeper` reads and writes the save like `createStorage`. */
-export function createGame({ root, keeper, random, isEmbedded }) {
+/**
+ * Starts the game inside `root`; `keeper` reads and writes the save like `createStorage`.
+ * `serviceWorker` is the one of the browser, when it has it: a new version reloads the page only on the home page, out of full screen.
+ */
+export function createGame({ root, keeper, random, isEmbedded, serviceWorker }) {
   const document = root.ownerDocument;
   const window = document.defaultView;
   const box = element(document, 'main', { className: 'screen' });
@@ -52,6 +56,7 @@ export function createGame({ root, keeper, random, isEmbedded }) {
   const sounds = createSounds({ random });
   const controls = createControls({ send, isPlaying });
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const updates = createUpdates({ serviceWorker, isFree: isAtRest, flush: keeper.flush, reload: () => window.location.reload() });
   let state = keeper.read();
   let stack = [{ name: 'home' }];
   let screen = null;
@@ -79,6 +84,7 @@ export function createGame({ root, keeper, random, isEmbedded }) {
     screen = PAGES[page.name](page);
     screen.layout?.();
     left?.showPrizes?.();
+    updates.apply();
   }
 
   function openPage(page) {
@@ -149,7 +155,7 @@ export function createGame({ root, keeper, random, isEmbedded }) {
       const prizes = takePrizes();
       if (!prizes.stickers.length) return;
       playEnding(prizes, false);
-      ask(texts, prizesPanel({ prizes }));
+      ask(texts, prizesPanel({ prizes, onContinue: updates.apply }), updates.apply);
     }
 
     function finish(result, previousRecord) {
@@ -167,6 +173,10 @@ export function createGame({ root, keeper, random, isEmbedded }) {
     const settings = { mode, stage, difficulty, random, isCalm: calm.matches, hasTreat: hasTreat(state, sport), emit: count };
     const onAnnounce = () => sounds.play('sticker');
     return { ...showMatch(box, { canvas, part, settings, announcements, onAnnounce, onBack: leavePage, onEnd: finish }), showPrizes };
+  }
+
+  function isAtRest() {
+    return stack.length === 1 && !panel.isOpen() && !document.fullscreenElement;
   }
 
   function isPlaying() {
@@ -263,10 +273,11 @@ export function createGame({ root, keeper, random, isEmbedded }) {
     if (!event.target.closest('[data-button]')) dropChoice();
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'hidden') return;
+    if (document.visibilityState !== 'hidden') return updates.look();
     pause();
     keeper.flush();
   });
+  document.addEventListener('fullscreenchange', updates.apply);
   window.addEventListener('pagehide', () => keeper.flush());
   if (!isEmbedded) {
     window.history.replaceState({ depth: 1 }, '');

@@ -27,14 +27,39 @@ const PICTURES = [
   { source: 'park-town.webp', target: 'park-town.webp', smoke: [[506, 311, 73, 44], [517, 355, 14, 1], [517, 356, 4, 9]] },
 ];
 
-const [folder] = process.argv.slice(2);
-if (!folder) throw new Error('Usage: node tools/pictures.mjs <picture folder>');
+const ART = fileURLToPath(new URL('../site/art/', import.meta.url));
+const ICONS = [
+  { target: '../icons/icon-192.png', side: 192, logoWidth: 0.92 },
+  { target: '../icons/icon-512.png', side: 512, logoWidth: 0.92 },
+  { target: '../icons/icon-maskable-512.png', side: 512, logoWidth: 0.75 },
+];
+const ICON_COLOR = '#4fbfe6';
 
-const pictures = PICTURES.filter(({ source }) => existsSync(join(folder, source)));
-if (!pictures.length) throw new Error(`No known picture in ${folder}`);
+const pageWith = (files, script) => {
+  const images = files.map((file) => `<img src="data:${TYPES[extname(file)]};base64,${readFileSync(file).toString('base64')}">`);
+  return `<!doctype html><meta charset="utf-8">${images.join('')}<pre id="out"></pre><script>${script}</script>`;
+};
 
-const images = pictures.map(({ source }) => `<img src="data:${TYPES[extname(source)]};base64,${readFileSync(join(folder, source)).toString('base64')}">`);
-const page = `<!doctype html><meta charset="utf-8">${images.join('')}<pre id="out"></pre><script>
+const iconScript = () => `
+addEventListener('load', () => {
+  const [logo] = document.images;
+  const results = ${JSON.stringify(ICONS)}.map(({ side, logoWidth }) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = side;
+    const pen = canvas.getContext('2d');
+    pen.imageSmoothingQuality = 'high';
+    pen.fillStyle = '${ICON_COLOR}';
+    pen.fillRect(0, 0, side, side);
+    const width = side * logoWidth;
+    const height = (width * logo.naturalHeight) / logo.naturalWidth;
+    pen.drawImage(logo, (side - width) / 2, (side - height) / 2, width, height);
+    return { width: side, height: side, ground: '${ICON_COLOR}', data: canvas.toDataURL('image/png') };
+  });
+  document.getElementById('out').textContent = JSON.stringify(results);
+});
+`;
+
+const pictureScript = (pictures) => `
 const PICTURES = ${JSON.stringify(pictures)};
 const SKY_NOISE = 18;
 const HALO = 50;
@@ -164,7 +189,16 @@ addEventListener('load', () => {
   });
   document.getElementById('out').textContent = JSON.stringify(results);
 });
-</script>`;
+`;
+
+const [choice] = process.argv.slice(2);
+if (!choice) throw new Error('Usage: node tools/pictures.mjs <picture folder> | --icons');
+
+const isIcons = choice === '--icons';
+const pictures = isIcons ? ICONS : PICTURES.filter(({ source }) => existsSync(join(choice, source)));
+if (!pictures.length) throw new Error(`No known picture in ${choice}`);
+
+const page = isIcons ? pageWith([join(ART, 'logo.webp')], iconScript()) : pageWith(pictures.map(({ source }) => join(choice, source)), pictureScript(pictures));
 
 const workFolder = mkdtempSync(join(tmpdir(), 'top-sports-pictures-'));
 try {
@@ -180,7 +214,7 @@ try {
   JSON.parse(json).forEach(({ width, height, ground, data }, index) => {
     const bytes = Buffer.from(data.split(',')[1], 'base64');
     const { target } = pictures[index];
-    writeFileSync(resolve(fileURLToPath(new URL('../site/art/', import.meta.url)), target), bytes);
+    writeFileSync(resolve(ART, target), bytes);
     process.stdout.write(`${target}: ${width}x${height}, ${Math.round(bytes.length / 1024)} KB, ground ${ground}\n`);
   });
 } finally {

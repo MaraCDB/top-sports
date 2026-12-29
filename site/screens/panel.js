@@ -53,13 +53,13 @@ export function openEnding({ ask, ending, prizes, mode, texts, records, onAgain,
 }
 
 /** Panel with the `prizes` of a match left before its end. */
-export function prizesPanel({ prizes }) {
+export function prizesPanel({ prizes, onContinue }) {
   return {
     pose: 'win',
     title: prizes.stickers.length === 1 ? 'Figurina vinta!' : 'Figurine vinte!',
     detail: '',
     prizes,
-    actions: [{ label: 'Continua', run() {} }],
+    actions: [{ label: 'Continua', run: onContinue }],
   };
 }
 
