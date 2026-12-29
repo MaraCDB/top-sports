@@ -114,6 +114,8 @@ export function drawMeatball(pen, radius) {
   pen.beginPath();
   traceMeatball(pen);
   pen.lineWidth = 10;
+  pen.lineJoin = 'round';
+  pen.strokeStyle = INK;
   pen.stroke();
   pen.restore();
 }

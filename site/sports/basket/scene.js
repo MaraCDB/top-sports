@@ -184,5 +184,5 @@ export function drawScene(pen, view, state, { hasTreat, pictures }) {
   } else if (!isInNet && !isBehind) {
     paintBall();
   }
-  if (state.phase === 'charging') drawForceRing(pen, court, state, { radius: BALL });
+  if (state.phase === 'charging') drawForceRing(pen, court, state, { radius: BALL, fitWidth: view.width });
 }

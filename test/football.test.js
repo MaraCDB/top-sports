@@ -179,6 +179,89 @@ test('a skilled keeper slides towards the ball and leaps for a high one', () => 
   assert.deepEqual([sleepy.state.keeper.x, sleepy.state.keeper.lift], [0, 0]);
 });
 
+test('the keeper goes back to his walk after a dive', () => {
+  const { match } = startMatch({ stage: 5 });
+  const { match: idle } = startMatch({ stage: 5 });
+  shoot(match, SHOTS.post);
+  while (match.state.phase === 'flying') match.update(STEP);
+  while (idle.state.keeper.turn < match.state.keeper.turn) idle.update(STEP);
+  const distance = () => Math.abs(match.state.keeper.x - idle.state.keeper.x);
+  assert.ok(distance() > 0.3);
+  run(match, 2);
+  run(idle, 2);
+  assert.ok(distance() < 0.01);
+});
+
+test('a dive takes the keeper no further than 2,05 metres from the middle', () => {
+  [-1.45, 1.45].forEach((handX) => {
+    const { match } = startMatch({ mode: 'balls', difficulty: 'hard' });
+    let furthest = 0;
+    for (let count = 0; count < 9; count += 1) {
+      shoot(match, { force: 0.5, handX });
+      while (match.state.phase === 'flying') {
+        match.update(STEP);
+        furthest = Math.max(furthest, Math.abs(match.state.keeper.x));
+      }
+    }
+    assert.ok(Math.abs(furthest - 2.05) < 1e-9);
+  });
+});
+
+test('from the fifth level on the keeper feints: he turns back more often at the same pace', () => {
+  const countTurns = (stage) => {
+    const { match } = startMatch({ stage });
+    let turns = 0;
+    let heading = 0;
+    for (let count = 0; count < 40 / STEP; count += 1) {
+      const { x } = match.state.keeper;
+      match.update(STEP);
+      const next = Math.sign(match.state.keeper.x - x);
+      if (next === -heading) turns += 1;
+      heading = next;
+    }
+    return turns;
+  };
+  assert.ok(countTurns(4) > 1.5 * countTurns(3));
+});
+
+test('in the challenges the keeper gets better little by little', () => {
+  const { match } = startMatch({ mode: 'minutes' });
+  match.press();
+  assert.equal(match.state.keeper.range, 0);
+  for (let count = 0; count < 119 / STEP; count += 1) {
+    const { range } = match.state.keeper;
+    match.update(STEP);
+    assert.ok(Math.abs(match.state.keeper.range - range) < STEP);
+  }
+  assert.ok(match.state.keeper.range > 0.99);
+});
+
+test('the ball spins as it flies', () => {
+  const { match } = startMatch();
+  shoot(match, SHOTS.goal);
+  let previous = match.state.ball.turn;
+  while (isUndecided(match)) {
+    match.update(STEP);
+    assert.ok(match.state.ball.turn > previous);
+    previous = match.state.ball.turn;
+  }
+});
+
+test('a goal swings the net until it is still again, a miss does not', () => {
+  const { match } = startMatch();
+  shoot(match, SHOTS.saved);
+  runUntilDecided(match);
+  assert.equal(match.state.netSwing, 0);
+  run(match, 1);
+  shoot(match, SHOTS.goal);
+  runUntilDecided(match);
+  assert.equal(match.state.netSwing, 1);
+  run(match, 0.3);
+  assert.ok(match.state.netSwing > 0 && match.state.netSwing < 1);
+  run(match, 0.4);
+  assert.equal(match.state.netSwing, 0);
+});
+
 test('a press shorter than 0,12 seconds is not a shot', () => {
   const { match, events } = startMatch();
   assert.equal(match.message(), footballTexts.stages[0].hint);
@@ -369,6 +452,19 @@ test('a ball in the air when time is up still counts', () => {
   assert.equal(match.result(), null);
   run(match, 1);
   assert.deepEqual(match.result(), { score: 1, title: '1 gol' });
+});
+
+test('the result waits for the keeper to land', () => {
+  const { match } = startMatch({ mode: 'minutes', difficulty: 'hard' });
+  match.press();
+  match.cancel();
+  run(match, 120 - 0.2 - CHARGE_SECONDS);
+  shoot(match, SHOTS.high);
+  while (match.state.ball) match.update(STEP);
+  assert.deepEqual(match.outcome(), { score: 0, title: '0 gol' });
+  assert.ok(match.state.keeper.lift > 0);
+  while (!match.result()) match.update(STEP);
+  assert.equal(match.state.keeper.lift, 0);
 });
 
 test('a charge in progress when time is up is dropped', () => {

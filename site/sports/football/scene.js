@@ -130,6 +130,7 @@ function drawLeatherBall(pen, radius) {
   pen.beginPath();
   pen.arc(0, 0, radius, 0, FULL);
   pen.lineWidth = radius * 0.1;
+  pen.strokeStyle = INK;
   pen.stroke();
 }
 

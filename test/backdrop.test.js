@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { drawBackdrop, drawTallBackdrop, placeBackdrop } from '../site/art/backdrop.js';
-import { HELPERS } from '../site/sports/basket/physics.js';
+import { drawMeatball } from '../site/art/treats.js';
+import { STEP } from '../site/rules.js';
+import { courtView, createMatch, toField } from '../site/sports/basket/match.js';
+import { BALL as BASKETBALL, HELPERS } from '../site/sports/basket/physics.js';
 import { drawScene } from '../site/sports/basket/scene.js';
 import { pitchView } from '../site/sports/football/match.js';
 import { BALL } from '../site/sports/football/physics.js';
@@ -17,14 +20,30 @@ const football = { width: 1493, height: 640, groundRow: 508 };
 
 function createPen() {
   const calls = [];
-  const values = {};
-  const pen = new Proxy(values, {
-    get: (target, name) => (name in target ? target[name] : (...args) => calls.push({ name, args, fillStyle: target.fillStyle })),
+  const saved = [];
+  let styles = {};
+  const call = (name, args) => {
+    calls.push({ ...styles, name, args, depth: saved.length });
+    if (name === 'save') saved.push({ ...styles });
+    if (name === 'restore') styles = saved.pop();
+  };
+  const pen = new Proxy({}, {
+    get: (_, name) => (name in styles ? styles[name] : (...args) => call(name, args)),
+    set: (_, name, value) => {
+      styles[name] = value;
+      return true;
+    },
   });
   return { pen, calls };
 }
 
 const callsTo = (calls, name) => calls.filter((call) => call.name === name);
+
+function ringOf(calls) {
+  const [centre, , radius] = callsTo(calls, 'arc').at(-3).args;
+  const band = callsTo(calls, 'stroke').at(-3).lineWidth;
+  return { band, inner: radius - band / 2, left: centre - radius - band / 2, right: centre + radius + band / 2 };
+}
 
 test('a height led picture is centred and hangs over both sides', () => {
   const box = placeBackdrop({ picture: basket, view: { width: 1050, height: 656 }, ground: 0.75 });
@@ -146,18 +165,55 @@ test('the ball is behind the net when it misses, inside the goal when it scores,
   assert.deepEqual(orderOf(null), { before: LINES + NET + 2, isBeforeKeeper: false, keeper: 'keeperReady' });
 });
 
+for (const [name, hasTreat] of [['football', false], ['meatball', true]]) {
+  test(`the ${name} is drawn with an ink outline, waiting and in the net`, () => {
+    [waiting, flyingTo('goal')].forEach((state) => {
+      const calls = paintPitch(state, { hasTreat });
+      assert.equal(calls.some(({ name: call, fillStyle }) => call === 'fill' && fillStyle === '#b96a35'), hasTreat);
+      assert.equal(callsTo(calls, 'stroke').findLast(({ depth }) => depth > 0).strokeStyle, '#23264d');
+    });
+  });
+}
+
+test('the outline of the meatball has round corners whatever was drawn before', () => {
+  const { pen, calls } = createPen();
+  pen.strokeStyle = '#ffffff';
+  pen.lineJoin = 'miter';
+  drawMeatball(pen, 40);
+  const { strokeStyle, lineJoin } = callsTo(calls, 'stroke').at(-1);
+  assert.deepEqual({ strokeStyle, lineJoin }, { strokeStyle: '#23264d', lineJoin: 'round' });
+});
+
 test('the force ring of the football stays whole at both ends of a narrow phone', () => {
   for (const [x, isThin] of [[-1.45, true], [0, false], [1.45, true]]) {
-    const { pen, calls } = createPen();
-    const widths = [];
-    const watched = new Proxy(pen, { set: (target, name, value) => (name === 'lineWidth' && widths.push(value), Reflect.set(target, name, value)) });
-    drawPitch(watched, TALL_VIEW, { ...charging, hand: { x, y: BALL, z: 0 } }, { isCalm: false, hasTreat: false, pictures: {} });
-    const [centre, , radius] = callsTo(calls, 'arc').at(-3).args;
-    const band = widths.at(-3);
+    const { band, inner, left, right } = ringOf(paintPitch({ ...charging, hand: { x, y: BALL, z: 0 } }, { pictures: {} }));
     assert.equal(band < 18, isThin);
     assert.ok(band > 10);
-    assert.ok(centre - radius - band / 2 > -1e-6 && centre + radius + band / 2 < TALL_VIEW.width + 1e-6);
-    assert.ok(radius - band / 2 > BALL * pitchView(TALL_VIEW).project(x, BALL, 0).size);
+    assert.ok(left > -1e-6 && right < TALL_VIEW.width + 1e-6);
+    assert.ok(inner > BALL * pitchView(TALL_VIEW).project(x, BALL, 0).size);
+  }
+});
+
+test('the force ring of the basketball gets thinner only next to a side, under a finger or the mouse', () => {
+  const views = [{ width: 360, height: 640 }, TALL_VIEW, { width: 844, height: 326, isWide: true }, WIDE_VIEW];
+  for (const view of views) {
+    const { scale, project } = courtView(view);
+    for (const isTouch of [true, false]) {
+      for (const place of [0, 0.4, 0.5, 0.6, 1]) {
+        const match = createMatch({ mode: 'stages', stage: 0, random: () => 0.5, isCalm: false, emit: () => {} });
+        const { x, y } = toField({ x: place * view.width, y: view.height * 0.7, isTouch }, view);
+        match.aim(x, y);
+        match.press();
+        match.update(STEP);
+        const { pen, calls } = createPen();
+        drawScene(pen, view, match.state, { isCalm: false, hasTreat: false, pictures: {} });
+        const { band, inner, left, right } = ringOf(calls);
+        const isThin = !view.isWide && (place === 0 || place === 1);
+        assert.ok(Math.abs(inner - BASKETBALL * project(0, 1, 0).size - 4 * scale) < 1e-6);
+        assert.ok(isThin ? band > 12 * scale && band < 14 * scale : band === 18 * scale);
+        assert.ok(left > -1e-6 && right < view.width + 1e-6);
+      }
+    }
   }
 });
 
