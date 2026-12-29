@@ -5,6 +5,7 @@ import { drawBackdrop, drawTallBackdrop, placeBackdrop } from '../site/art/backd
 import { drawMeatball } from '../site/art/treats.js';
 import { STEP } from '../site/rules.js';
 import { courtView, createMatch, toField } from '../site/sports/basket/match.js';
+import { drawHelper } from '../site/sports/basket/helpers.js';
 import { BALL as BASKETBALL, HELPERS } from '../site/sports/basket/physics.js';
 import { drawScene } from '../site/sports/basket/scene.js';
 import { pitchView } from '../site/sports/football/match.js';
@@ -17,6 +18,7 @@ globalThis.Path2D = class {};
 
 const basket = { width: 1493, height: 640, groundRow: 530 };
 const football = { width: 1493, height: 640, groundRow: 508 };
+const PET_UNITS = 275;
 
 function createPen() {
   const calls = [];
@@ -85,6 +87,14 @@ test('the court is drawn without pictures, wide or tall, and leaves the state al
       assert.equal(callsTo(calls, 'fillRect').length >= 2, true);
       assert.equal(callsTo(calls, 'save').length, callsTo(calls, 'restore').length);
     });
+  });
+});
+
+test('every animal that helps in basketball is drawn as tall as its size', () => {
+  Object.entries(HELPERS).filter(([kind]) => kind !== 'balloon').forEach(([kind, { height }]) => {
+    const { pen, calls } = createPen();
+    drawHelper(pen, { kind, side: 1, helper: { lift: 0, time: 1, isFreed: false } }, { x: 0, y: 0, size: 100 });
+    assert.ok(callsTo(calls, 'scale').some(({ args }) => Math.abs(args[0] - height / PET_UNITS) < 1e-9 && args[0] === args[1]), kind);
   });
 });
 

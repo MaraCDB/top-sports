@@ -203,6 +203,86 @@ test('boosts add up and a stumble clears them, only in the race', () => {
   assert.equal(runCourse({ mode: 'stages', stage: 5 }, jumpEverything, { lead: lateLead }).boost, 0);
 });
 
+test('animals and rolling things take turns across the track, and none comes back before all have passed', () => {
+  const crossersOf = (settings, seed) => {
+    const { sections, options } = hurdlesRules.courseOf(settings);
+    return create(sections, options, seeded(seed)).obstacles.filter(({ who }) => who);
+  };
+  [1, 2, 3, 4, 5].forEach((seed) => {
+    const crossers = crossersOf({ mode: 'minutes', difficulty: 'medium' }, seed);
+    assert.equal(crossers.length, 32);
+    crossers.slice(1).forEach(({ kind }, index) => assert.notEqual(kind, crossers[index].kind));
+    ['animal', 'rolling'].forEach((kind) => {
+      const names = crossers.filter((crosser) => crosser.kind === kind).map(({ who }) => who);
+      [0, 5, 10].forEach((from) => assert.equal(new Set(names.slice(from, from + 5)).size, 5, names.join()));
+    });
+  });
+  hurdlesTexts.difficulties.forEach(({ id, rival }) => {
+    const animals = new Set();
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const crossers = crossersOf({ mode: 'race', difficulty: id }, seed);
+      assert.equal(crossers.length, 3);
+      crossers.slice(1).forEach(({ kind }, index) => assert.notEqual(kind, crossers[index].kind));
+      crossers.filter(({ kind }) => kind === 'animal').forEach(({ who }) => animals.add(who));
+    }
+    assert.deepEqual([...animals].sort(), ['cat', 'dog', 'hamster', 'rabbit', 'turtle'].filter((who) => who !== rival.who));
+  });
+});
+
+test('a boost needs a jump in the last moments: 0,3 seconds early it is zero', () => {
+  const jumpAt = (lead) => {
+    const race = create([{ speed: 220, kinds: ['cone'], count: 1 }], { rival: { who: 'turtle', seconds: 30 } }, middle);
+    const [cone] = race.obstacles;
+    while (cone.x - race.x > lead * race.speed) step(race, STEP);
+    press(race);
+    while (race.next === 0) step(race, STEP);
+    return race;
+  };
+  const latest = Array.from({ length: 60 }, (_, index) => index / 100).find((lead) => jumpAt(lead).cleared === 1);
+  assert.ok(jumpAt(latest).boost > 0.03);
+  assert.ok(jumpAt(latest + 0.1).boost > 0.01);
+  const early = jumpAt(latest + 0.3);
+  assert.deepEqual([early.cleared, early.boost, early.boosted], [1, 0, null]);
+});
+
+test('a hit clears the last boost told', () => {
+  const told = [];
+  runCourse({ mode: 'race', difficulty: 'easy' }, (_, index) => index === 0, {
+    lead: lateLead,
+    watch: ({ hits, boosted }) => (told[hits] ??= []).push(boosted),
+  });
+  assert.ok(told[0].at(-1).strength > 0);
+  assert.ok(told[1].every((boosted) => boosted === null));
+});
+
+test('a stumble slows down to a quarter of the speed, which comes back in 0,9 seconds', () => {
+  const race = create([{ speed: 210, kinds: ['cone'], count: 1 }], {}, middle);
+  while (race.hits === 0) step(race, STEP);
+  const shares = Array.from({ length: Math.round(1 / STEP) }, () => {
+    const { x } = race;
+    step(race, STEP);
+    return (race.x - x) / (210 * STEP);
+  });
+  const shareAfter = (seconds) => shares[Math.round(seconds / STEP) - 1];
+  [[STEP, 0.25], [0.45, 0.625], [0.8, 0.917], [0.95, 1]].forEach(([seconds, share]) =>
+    assert.ok(Math.abs(shareAfter(seconds) - share) < 0.02, `${shareAfter(seconds)} after ${seconds}`),
+  );
+});
+
+test('the pace changes little by little from a section to the next', () => {
+  const race = create([210, 320].map((speed) => ({ speed, kinds: ['cone', 'hurdle'], count: 1 })), {}, middle);
+  while (race.next === 0) step(race, STEP);
+  step(race, STEP);
+  assert.ok(race.speed > 210 && race.speed < 220, `${race.speed}`);
+  for (let count = Math.round(1 / STEP); count > 0; count -= 1) step(race, STEP);
+  assert.ok(race.speed > 300, `${race.speed}`);
+});
+
+test('the race opens with the name of its rival', () => {
+  const messages = DIFFICULTY_IDS.map((difficulty) => startMatch({ mode: 'race', difficulty }).match.message());
+  assert.deepEqual(messages.map((message) => message.split('!')[0]), ['Contro la tartaruga', 'Contro il gattino', 'Contro il coniglietto']);
+});
+
 test('the rival always stays between -58 and +215 units from the runner', () => {
   let least = Infinity;
   let most = -Infinity;
