@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHARGE_SECONDS, STEP } from '../site/rules.js';
+import { applyEvent } from '../site/progress.js';
+import { CHARGE_SECONDS, STEP, describeEnding } from '../site/rules.js';
+import { createSave } from '../site/save.js';
+import { createClosing } from '../site/screens/match.js';
 import { basketRules, basketTexts } from '../site/sports/basket/rules.js';
 import { BALL, BOARD, BOARD_Z, HELPERS, START, launch, perfectForce, step } from '../site/sports/basket/physics.js';
 import { courtView, createMatch, toField } from '../site/sports/basket/match.js';
@@ -282,4 +285,109 @@ test('in a wide box the highest board stays under the clouds and the force ring 
     assert.equal(board.y - 2 * scale > cloudBottom, true);
     assert.equal(hand.y + BALL * hand.size + 22 * scale < box.height, true);
   });
+});
+
+function playPage({ save = createSave(), mode, stage, difficulty = mode === 'stages' ? undefined : 'easy', isCalm = false }) {
+  const page = { save, sent: [], endings: [] };
+  const emit = (event) => {
+    const counted = applyEvent(page.save, 'basket', event);
+    page.save = counted.state;
+    if (event.type === 'end' || event.type === 'stageWon') page.sent.push(event);
+    return counted;
+  };
+  const settings = { mode, stage, difficulty, isCalm, random: () => 0.5, emit };
+  const match = createMatch(settings);
+  const closing = createClosing({ match, settings, onEnd: (result, previousRecord) => page.endings.push({ result, previousRecord }) });
+  const update = (dt) => {
+    match.update(dt);
+    closing.check();
+  };
+  return Object.assign(page, { match: { ...match, update } });
+}
+
+const isUndecided = ({ state }) => state.phase === 'flying' && !state.ball.scored;
+
+function shootUntilDecided(match, hold) {
+  match.press();
+  run(match, hold);
+  match.aim(match.state.hoop.x / 2.3125, 1);
+  match.release();
+  while (isUndecided(match)) match.update(STEP);
+}
+
+test('a level is saved with its fifth basket, before the panel, and only once', () => {
+  const page = playPage({ mode: 'stages', stage: 0 });
+  Array.from({ length: 4 }).forEach(() => playShot(page.match, PERFECT_HOLD));
+  assert.deepEqual(page.sent, []);
+  shootUntilDecided(page.match, PERFECT_HOLD);
+  assert.equal(page.match.counter().label, 'Livello 1, 5 canestri su 5');
+  assert.deepEqual(page.sent, [{ type: 'stageWon', stage: 0 }]);
+  assert.equal(page.save.sports.basket.stage, 1);
+  assert.deepEqual(page.endings, []);
+
+  const resumed = playPage({ save: page.save, mode: 'stages', stage: page.save.sports.basket.stage });
+  run(resumed.match, 2);
+  assert.deepEqual(resumed.sent, []);
+  assert.equal(resumed.save.sports.basket.stage, 1);
+  assert.equal(resumed.match.counter().label, 'Livello 2, 0 canestri su 5');
+
+  run(page.match, 3);
+  assert.equal(page.sent.length, 1);
+  assert.deepEqual(page.endings, [{ result: { isStage: true, isLastStage: false, nextName: 'Su e giù' }, previousRecord: undefined }]);
+});
+
+for (const isCalm of [false, true]) {
+  for (const [last, hold, score] of [['scored', PERFECT_HOLD, 2], ['missed', WEAK_HOLD, 1]]) {
+    test(`ten balls are saved at the last ball ${last}${isCalm ? ' with reduced motion' : ''}, and the panel still knows the old record`, () => {
+      const page = playPage({ mode: 'balls', isCalm });
+      playShot(page.match, PERFECT_HOLD);
+      Array.from({ length: 8 }).forEach(() => playShot(page.match, WEAK_HOLD));
+      shootUntilDecided(page.match, hold);
+      assert.deepEqual(page.sent, [{ type: 'end', mode: 'balls', difficulty: 'easy', score }]);
+      assert.equal(page.save.sports.basket.records['balls-easy'], score);
+      assert.deepEqual(page.endings, []);
+      page.match.press();
+      run(page.match, 3);
+      assert.equal(page.sent.length, 1);
+      assert.equal(page.endings.length, 1);
+      const [{ result, previousRecord }] = page.endings;
+      assert.deepEqual(result, { score, title: `${score} su 10` });
+      const ending = describeEnding({ result, best: previousRecord, texts: basketTexts, mode: 'balls', difficultyName: 'Facile' });
+      assert.equal(ending.detail, 'Facile. Ecco il tuo primo record!');
+    });
+  }
+}
+
+test('a ball in the air when time is up is waited for, then the record is saved at once', () => {
+  const page = playPage({ mode: 'minutes' });
+  page.match.press();
+  page.match.cancel();
+  run(page.match, 120 - 0.3 - PERFECT_HOLD);
+  page.match.press();
+  run(page.match, PERFECT_HOLD);
+  page.match.aim(page.match.state.hoop.x / 2.3125, 1);
+  page.match.release();
+  run(page.match, 0.4);
+  assert.equal(page.match.counter().label, '0 canestri, tempo 0:00');
+  assert.deepEqual(page.sent, []);
+  while (isUndecided(page.match)) page.match.update(STEP);
+  assert.deepEqual(page.sent, [{ type: 'end', mode: 'minutes', difficulty: 'easy', score: 1 }]);
+  assert.equal(page.save.sports.basket.records['minutes-easy'], 1);
+  assert.deepEqual(page.endings, []);
+  run(page.match, 3);
+  assert.equal(page.sent.length, 1);
+  assert.deepEqual(page.endings, [{ result: { score: 1, title: '1 canestro' }, previousRecord: undefined }]);
+});
+
+test('a charge in progress when time is up ends the match at once', () => {
+  const page = playPage({ mode: 'minutes' });
+  page.match.press();
+  run(page.match, 119.9);
+  assert.equal(page.match.state.phase, 'charging');
+  assert.deepEqual(page.sent, []);
+  run(page.match, 0.2);
+  page.match.release();
+  run(page.match, 1);
+  assert.deepEqual(page.sent, [{ type: 'end', mode: 'minutes', difficulty: 'easy', score: 0 }]);
+  assert.equal(page.endings.length, 1);
 });

@@ -8,7 +8,7 @@ import { element, icon } from './screens/dom.js';
 import { showHome } from './screens/home.js';
 import { showMatch } from './screens/match.js';
 import { showModes } from './screens/modes.js';
-import { createPanel, difficultyPanel, endingPanel, openingChoice, pausePanel, resumePanel } from './screens/panel.js';
+import { createPanel, difficultyPanel, openEnding, openingChoice, pausePanel, resumePanel } from './screens/panel.js';
 import { showSports } from './screens/sports.js';
 import { createSounds, endingSound, soundFor } from './sounds.js';
 import { SPORT_PARTS } from './sports/index.js';
@@ -126,17 +126,15 @@ export function createGame({ root, keeper, random, isEmbedded }) {
       return counted;
     }
 
-    function finish(result) {
-      const event = result.isStage ? { type: 'stageWon', stage } : { type: 'end', mode, difficulty, score: result.score };
-      const { previousRecord } = count(event);
+    function finish(result, previousRecord) {
       const difficultyName = texts.difficulties.find(({ id }) => id === difficulty)?.name;
       const ending = describeEnding({ result, best: previousRecord, texts, mode, stage, difficultyName });
       sounds.play(endingSound({ hasTreat: hasNewTreat, hasSticker: stickers.length > 0, isSuccess: result.isStage || ending.isRecord }));
       controls.releaseAll();
       const onAgain = () => replacePage(result.isStage ? { ...page, stage: result.isLastStage ? 0 : stage + 1 } : page);
       const onChoose = (chosen) => replacePage({ ...page, difficulty: chosen });
-      const onDifficulty = () => ask(texts, difficultyPanel({ texts, records: state.sports[sport].records, mode, onChoose }), leavePage);
-      ask(texts, endingPanel({ ending, mode, onAgain, onDifficulty, onModes: leavePage }), leavePage);
+      const { records } = state.sports[sport];
+      openEnding({ ask: (spec, back) => ask(texts, spec, back), ending, mode, texts, records, onAgain, onChoose, onLeave: leavePage });
     }
 
     const settings = { mode, stage, difficulty, random, isCalm: calm.matches, hasTreat: hasTreat(state, sport), emit: count };

@@ -42,6 +42,13 @@ export function endingPanel({ ending: { pose, title, detail, button }, mode, onA
   return { pose, title, detail, actions: [{ label: button, run: onAgain }, ...difficultyActions, { label: 'Cambia modo', run: onModes }] };
 }
 
+/** Opens the closing panel through `ask(panel, back)`; going back from its difficulties opens it again. */
+export function openEnding({ ask, ending, mode, texts, records, onAgain, onChoose, onLeave }) {
+  const showDifficulties = () => ask(difficultyPanel({ texts, records, mode, onChoose }), showEnding);
+  const showEnding = () => ask(endingPanel({ ending, mode, onAgain, onDifficulty: showDifficulties, onModes: onLeave }), onLeave);
+  showEnding();
+}
+
 /** Panel shown while a match is stopped. */
 export function pausePanel({ onResume, onLeave }) {
   return {

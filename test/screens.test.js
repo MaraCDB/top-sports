@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { describeEnding } from '../site/rules.js';
-import { difficultyPanel, endingPanel, openingChoice, pausePanel, resumePanel } from '../site/screens/panel.js';
+import { difficultyPanel, endingPanel, openEnding, openingChoice, pausePanel, resumePanel } from '../site/screens/panel.js';
 
 const texts = {
   allStagesDone: 'Hai domato anche il canestro scatenato',
@@ -62,4 +62,29 @@ test('each difficulty shows its own record and picks itself', () => {
 
 test('the pause offers to go on or to leave', () => {
   assert.deepEqual(labels(pausePanel({})), ['Continua', 'Esci']);
+});
+
+test('back from the difficulties after a match returns to its ending, and back from there leaves', () => {
+  const shown = [];
+  const done = [];
+  const ending = describeEnding({ result: { score: 4, title: '4 su 10' }, best: 9, texts, mode: 'balls', difficultyName: 'Medio' });
+  openEnding({
+    ask: (panel, back) => shown.push({ panel, back }),
+    ending,
+    mode: 'balls',
+    texts,
+    records: { 'balls-medium': 9 },
+    onAgain: () => done.push('again'),
+    onChoose: (id) => done.push(id),
+    onLeave: () => done.push('leave'),
+  });
+  shown[0].panel.actions[1].run();
+  assert.equal(shown[1].panel.title, 'Quanto difficile?');
+  shown[1].back();
+  assert.equal(shown[2].panel.title, '4 su 10');
+  assert.deepEqual(labels(shown[2].panel), labels(shown[0].panel));
+  assert.deepEqual(done, []);
+  shown[1].panel.actions[0].run();
+  shown[2].back();
+  assert.deepEqual(done, ['easy', 'leave']);
 });

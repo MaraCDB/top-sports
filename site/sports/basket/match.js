@@ -101,7 +101,10 @@ export function toField(point, view) {
   return { x: (point.x - eye.x) / eye.size, y: CAMERA.y - (point.y - lift - eye.y) / eye.size };
 }
 
-/** A basketball match: `state` is what the scene draws, `emit` receives the events of the play. */
+/**
+ * A basketball match: `state` is what the scene draws, `emit` receives the events of the play.
+ * `outcome()` is known as soon as the match is over and no shot is still open, `result()` is the same once the last animation has ended.
+ */
 export function createMatch({ mode, stage, difficulty, random, isCalm, emit }) {
   const match = basketRules.create(mode, { stage, difficulty: basketTexts.difficulties.find(({ id }) => id === difficulty) });
   const motion = { ...basketRules.motion(match) };
@@ -219,6 +222,16 @@ export function createMatch({ mode, stage, difficulty, random, isCalm, emit }) {
     state.phase = 'ready';
   }
 
+  function outcome() {
+    const isShotOpen = state.phase === 'flying' && !state.ball.scored;
+    if (isShotOpen || !basketRules.isOver(match)) return null;
+    if (mode === 'stages') {
+      const isLastStage = basketRules.isLastStage(match);
+      return { isStage: true, isLastStage, nextName: basketTexts.stages[match.stage + 1]?.name };
+    }
+    return { score: match.made, title: mode === 'balls' ? `${match.made} su ${SHOTS}` : countBaskets(match.made) };
+  }
+
   return {
     state,
     update(dt) {
@@ -269,13 +282,7 @@ export function createMatch({ mode, stage, difficulty, random, isCalm, emit }) {
     },
     counter: () => COUNTERS[mode](match),
     message: () => message,
-    result() {
-      if (state.phase !== 'over') return null;
-      if (mode === 'stages') {
-        const isLastStage = basketRules.isLastStage(match);
-        return { isStage: true, isLastStage, nextName: basketTexts.stages[match.stage + 1]?.name };
-      }
-      return { score: match.made, title: mode === 'balls' ? `${match.made} su ${SHOTS}` : countBaskets(match.made) };
-    },
+    outcome,
+    result: () => (state.phase === 'over' ? outcome() : null),
   };
 }

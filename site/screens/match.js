@@ -32,24 +32,68 @@ export function createLoop({ match, draw }) {
   };
 }
 
-function loadPicturesInto(pictures, part) {
-  Promise.resolve()
-    .then(() => part.loadPictures())
-    .then((loaded) => Object.assign(pictures, loaded))
-    .catch(() => {});
+/**
+ * Closes a match, checked once per frame: `settings.emit` gets `stageWon` or `end` when the match first has an outcome,
+ * `onEnd` gets the result and the record held before this match when the match first has a result.
+ */
+export function createClosing({ match, settings: { mode, stage, difficulty, emit }, onEnd }) {
+  let isCounted = false;
+  let isEnded = false;
+  let previousRecord;
+
+  function countOutcome() {
+    const outcome = match.outcome();
+    if (!outcome) return;
+    isCounted = true;
+    ({ previousRecord } = emit(outcome.isStage ? { type: 'stageWon', stage } : { type: 'end', mode, difficulty, score: outcome.score }));
+  }
+
+  return {
+    check() {
+      if (!isCounted) countOutcome();
+      const result = !isEnded && match.result();
+      if (!result) return;
+      isEnded = true;
+      onEnd(result, previousRecord);
+    },
+    get isEnded() {
+      return isEnded;
+    },
+  };
+}
+
+const albums = new WeakMap();
+
+/** The pictures of a sport, filled in when they arrive and kept for the next matches; those that failed are asked again. */
+export function picturesOf(part) {
+  const album = albums.get(part) ?? { pictures: {}, isAsked: false };
+  albums.set(part, album);
+  if (!album.isAsked) {
+    album.isAsked = true;
+    Promise.resolve()
+      .then(() => part.loadPictures())
+      .then((loaded) => {
+        const arrived = Object.entries(loaded).filter(([, picture]) => picture);
+        Object.assign(album.pictures, Object.fromEntries(arrived));
+        album.isAsked = arrived.length === Object.keys(loaded).length;
+      })
+      .catch(() => {
+        album.isAsked = false;
+      });
+  }
+  return album.pictures;
 }
 
 /**
  * Draws a match in `box` and runs it on `canvas` until `leave`.
- * `onEnd` gets the result once, when the match first has one.
+ * `onEnd` gets the result and the previous record once, when the match first has a result.
  */
 export function showMatch(box, { canvas, part, settings, onBack, onEnd }) {
   const document = box.ownerDocument;
   const window = document.defaultView;
   const pen = canvas.getContext('2d');
-  const counterPicture = element(document, 'div', { 'aria-hidden': 'true' });
-  const counterLabel = element(document, 'span', { className: 'visually-hidden' });
-  const counter = element(document, 'div', { className: 'counter', 'aria-live': 'polite' }, [counterPicture, counterLabel]);
+  const counterPicture = element(document, 'div');
+  const counter = element(document, 'div', { className: 'counter', role: 'img' }, [counterPicture]);
   const message = element(document, 'p', { className: 'message', 'aria-live': 'polite' });
   const back = element(document, 'button', { type: 'button', className: 'back' }, ['‹ Modi']);
   back.addEventListener('click', onBack);
@@ -57,8 +101,7 @@ export function showMatch(box, { canvas, part, settings, onBack, onEnd }) {
   box.replaceChildren(canvas, counter, element(document, 'div', { className: 'status' }, [back, message]));
 
   const match = part.createMatch(settings);
-  const pictures = {};
-  loadPicturesInto(pictures, part);
+  const pictures = picturesOf(part);
 
   function view() {
     const isWide = box.closest('[data-shape]')?.dataset.shape === 'wide';
@@ -81,27 +124,30 @@ export function showMatch(box, { canvas, part, settings, onBack, onEnd }) {
 
   function showTexts() {
     const { label, html } = match.counter();
-    if (counterLabel.textContent !== label) {
+    if (counter.getAttribute('aria-label') !== label) {
       counterPicture.innerHTML = html;
-      counterLabel.textContent = label;
+      counter.setAttribute('aria-label', label);
     }
     const sentence = match.message();
     if (message.textContent !== sentence) message.textContent = sentence;
   }
 
   const loop = createLoop({ match, draw });
-  let isFinished = false;
+  const closing = createClosing({
+    match,
+    settings,
+    onEnd(result, previousRecord) {
+      loop.pause();
+      onEnd(result, previousRecord);
+    },
+  });
   let request = window.requestAnimationFrame(tick);
 
   function tick(now) {
     request = window.requestAnimationFrame(tick);
     loop.frame(now);
     showTexts();
-    const result = !isFinished && match.result();
-    if (!result) return;
-    isFinished = true;
-    loop.pause();
-    onEnd(result);
+    closing.check();
   }
 
   return {
@@ -112,7 +158,7 @@ export function showMatch(box, { canvas, part, settings, onBack, onEnd }) {
     },
     pause: loop.pause,
     resume: loop.resume,
-    isPlaying: () => !loop.isPaused && !isFinished,
+    isPlaying: () => !loop.isPaused && !closing.isEnded,
     leave: () => window.cancelAnimationFrame(request),
   };
 }
