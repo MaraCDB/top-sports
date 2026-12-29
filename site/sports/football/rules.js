@@ -1,3 +1,4 @@
+import { SPORTS } from '../../data.js';
 import { createMatchRules } from '../../rules.js';
 
 const STAGES = [
@@ -15,6 +16,12 @@ const DIFFICULTIES = [
   { id: 'hard', name: 'Difficile', steps: [3, 4, 4, 5, 5] },
 ];
 
+const { icon } = SPORTS.find(({ id }) => id === 'football');
+const BALL_PICTURE = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -14 128 128" width="600" height="600" stroke="#23264d" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">${icon}</svg>`)}`;
+const KEEPER_READY = 'art/keeper-ready.svg';
+const KEEPER_SAVE = 'art/keeper-save.svg';
+const PICTURES = { ready: KEEPER_READY, hold: KEEPER_READY, shock: KEEPER_SAVE, run: KEEPER_SAVE, win: BALL_PICTURE, spin: BALL_PICTURE };
+
 export const footballTexts = {
   modes: [
     { mode: 'stages', name: 'A livelli', rule: 'Ogni 5 gol aumenta la difficoltà', pose: 'ready', color: '#7eda57', badge: '1 · 2 · 3' },
@@ -26,6 +33,7 @@ export const footballTexts = {
   stages: STAGES,
   allStagesDone: 'Hai fatto gol anche al portiere scatenato',
   noneMade: 'Che portiere! Ci riprovi?',
+  picture: (pose) => PICTURES[pose],
 };
 
 export const footballRules = createMatchRules({ stages: STAGES, difficulties: DIFFICULTIES });
