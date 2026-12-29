@@ -14,7 +14,8 @@ const formatClock = (seconds) => {
   return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
 };
 
-function createCounters({ mark, countMade, shotsLeft }) {
+/** The counters at the top of a match, one for each mode: `mark` is the picture of a point, `countMade` puts the points into words. */
+export function createCounters({ mark, countMade, shotsLeft }) {
   const drawSlots = (marks, total) =>
     `<span class="slots">${Array.from({ length: total }, (_, index) => (index < marks.length ? (marks[index] ? mark : MISS_MARK) : EMPTY_MARK)).join('')}</span>`;
 
