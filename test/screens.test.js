@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { describeEnding } from '../site/rules.js';
+import { placeHome } from '../site/screens/home.js';
 import { difficultyPanel, endingPanel, openEnding, openingChoice, pausePanel, resumePanel } from '../site/screens/panel.js';
 
 const texts = {
@@ -87,4 +88,23 @@ test('back from the difficulties after a match returns to its ending, and back f
   shown[1].panel.actions[0].run();
   shown[2].back();
   assert.deepEqual(done, ['easy', 'leave']);
+});
+
+const homeIn = (width, height) => placeHome({ width, height, barTop: 12, barBottom: 58 });
+
+test('the home logo stays large in a tall box that crops the picture a little', () => {
+  for (const [width, height] of [[360, 574], [390, 553], [375, 553]]) {
+    const { logo, floorTop } = homeIn(width, height);
+    const bottom = logo.top + (logo.width * 530) / 978;
+    assert.ok(logo.width > 270 && logo.width <= width - 20, `${width}x${height}: ${logo.width}`);
+    assert.ok(logo.top >= 66 && bottom < floorTop, `${width}x${height}: ${logo.top}-${bottom}`);
+  }
+});
+
+test('the home logo keeps its place in the other boxes', () => {
+  const measured = { '360x684': [90, 340], '404x824': [111, 384], '390x844': [114, 370], '320x568': [72, 300], '844x390': [12, 420], '598x374': [12, 298], '1050x656': [12, 420], '768x1024': [12, 420] };
+  for (const [box, expected] of Object.entries(measured)) {
+    const { logo } = homeIn(...box.split('x').map(Number));
+    assert.deepEqual([Math.round(logo.top), Math.round(logo.width)], expected, box);
+  }
 });

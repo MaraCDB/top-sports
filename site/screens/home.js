@@ -5,22 +5,36 @@ const LOGO_RATIO = 978 / 530;
 const LOGO_MAX_WIDTH = 420;
 const BESIDE_BUTTONS = 300;
 const CLOUD_OVERLAP = 14;
+const BELOW_BUTTONS = 8;
 const COURT = { width: 782, height: 1264, floor: 952, sunCloud: 192, roofs: 548, room: 125 };
 const FULL_SCREEN_ICON = icon('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>');
+
+/**
+ * Places the home picture and the logo in a box whose buttons lie between `barTop` and `barBottom`.
+ * When the picture is cropped the logo goes between the buttons or under them, wherever it is larger.
+ */
+export function placeHome({ width, height, barTop, barBottom }) {
+  const size = Math.max(width / COURT.width, height / COURT.height);
+  const isCropped = COURT.height * size > height + 1;
+  const floorTop = isCropped ? height - COURT.room : COURT.floor * size;
+  const courtTop = floorTop - COURT.floor * size;
+  const logoIn = (top, bottom, room) => ({ top, width: Math.min(room, LOGO_MAX_WIDTH, (bottom - top) * LOGO_RATIO) });
+  const cloudBottom = courtTop + COURT.sunCloud * size - CLOUD_OVERLAP;
+  const under = logoIn(Math.max(cloudBottom, barBottom + BELOW_BUTTONS), courtTop + COURT.roofs * size, width - 20);
+  const between = logoIn(barTop, floorTop - 12, width - BESIDE_BUTTONS);
+  return { size, floorTop, courtTop, logo: isCropped && between.width >= under.width ? between : under };
+}
 
 function arrangeCourt({ box, court, logo, logoPicture, band, bar }) {
   const width = box.clientWidth;
   const height = box.clientHeight;
-  const size = Math.max(width / COURT.width, height / COURT.height);
-  const isCropped = COURT.height * size > height + 1;
-  const floorTop = isCropped ? height - COURT.room : COURT.floor * size;
+  const place = placeHome({ width, height, barTop: bar.offsetTop, barBottom: bar.offsetTop + bar.offsetHeight });
+  const { size, floorTop, courtTop } = place;
   court.style.width = `${COURT.width * size}px`;
   court.style.left = `${(width - COURT.width * size) / 2}px`;
-  court.style.top = `${floorTop - COURT.floor * size}px`;
-  const logoTop = isCropped ? bar.offsetTop : COURT.sunCloud * size - CLOUD_OVERLAP;
-  const room = (isCropped ? floorTop - 12 : COURT.roofs * size) - logoTop;
-  logo.style.top = `${logoTop}px`;
-  logoPicture.style.width = `${Math.min(width - (isCropped ? BESIDE_BUTTONS : 20), LOGO_MAX_WIDTH, room * LOGO_RATIO)}px`;
+  court.style.top = `${courtTop}px`;
+  logo.style.top = `${place.logo.top}px`;
+  logoPicture.style.width = `${place.logo.width}px`;
   band.style.top = `${floorTop + (height - floorTop - band.offsetHeight) / 2}px`;
 }
 
