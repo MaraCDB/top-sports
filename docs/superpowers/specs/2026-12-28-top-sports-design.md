@@ -2,6 +2,8 @@
 
 28 dicembre 2026. Compito SPO-1. Stato: **approvato da Mara il 28 dicembre 2026**.
 
+Aggiornato il 30 dicembre 2026 (compito 21, chiusura del gioco): corretti i punti superati dalle decisioni prese durante la costruzione.
+
 Come leggerlo:
 
 - **[Mara]**: deciso o approvato da Mara.
@@ -25,7 +27,7 @@ Il mockup ha già risposto alla domanda "com'è bello giocarci?". Il gioco defin
 
 ### Fuori dal progetto
 
-- Ingresso dentro Top Pop Ville: **non approvato**. Si prepara solo la porta (sezione 12).
+- Ingresso dentro Top Pop Ville: **non approvato**. Anche la porta (sezione 12) è rimandata finché Mara non decide.
 - Musica, account, classifiche in rete, più giocatori, altre lingue.
 - Nuovi sport, modalità, figurine o premi.
 
@@ -40,7 +42,7 @@ Il mockup ha già risposto alla domanda "com'è bello giocarci?". Il gioco defin
 ## 2. Vincoli
 
 - Testi in italiano; codice, file e identificatori in inglese. Si scrive "livello", mai "tappa".
-- Sito statico in `site/`, senza passaggio di costruzione e senza dipendenze in produzione. Percorsi relativi.
+- Sito statico in `site/`, senza passaggio di costruzione e senza dipendenze in produzione. Percorsi relativi, tranne l'identità del gioco installato (sezione 13).
 - `../top-pop`, `../fiori`, `../top-pet` e `../rosmarino` si leggono e non si modificano.
 - Porte da non usare né fermare: 4173, 4178, 5196, 5197, 5199. Il mockup usa la 5210. Il gioco definitivo usa la **5211**. [Scelta di Claude]
 - Rendere pubblico il repo, pubblicare e aggiornare il server: solo dopo il sì di Mara.
@@ -71,14 +73,18 @@ site/
   sounds.js      i 24 suoni
   frame.js       Telefono, Console, nessuna cornice
   device.js      schermo intero, installazione, copia senza rete
-  embed.js       modalità incorporata
+  embed.js       modalità incorporata: rimandata, il file non esiste ancora
   screens/       home.js  sports.js  modes.js  match.js  album.js
-  sports/
-    basket/      rules.js  physics.js  scene.js  helpers.js
-    football/    rules.js  physics.js  scene.js
-    hurdles/     rules.js  physics.js  scene.js  surprises.js
-    frisbee/     rules.js  physics.js  scene.js
-  art/           pet.js  player.js  stickers.js  treats.js  sky.js  immagini
+                 panel.js  announce.js  dom.js
+  sports/        index.js  shooting.js  scene.js  park.js  parti comuni a più sport
+    basket/      match.js  rules.js  physics.js  scene.js  helpers.js
+    football/    match.js  rules.js  physics.js  scene.js
+    hurdles/     match.js  rules.js  physics.js  scene.js  surprises.js
+                 obstacles.js  runner.js
+    frisbee/     match.js  rules.js  physics.js  scene.js
+                 disc.js  dog.js  gull.js  things.js
+  art/           pet.js  player.js  stickers.js  sticker-parts.js  treats.js
+                 sky.js  meadow.js  backdrop.js  immagini
   font/  icons/
 test/
 ```
@@ -91,9 +97,9 @@ Ogni sport offre alla pagina di gioco lo stesso oggetto. La pagina non sa quale 
 
 | Parte | Significato |
 |---|---|
-| `create({ mode, stage, difficulty, random, isCalm, hasTreat, emit })` | prepara una partita |
+| `createMatch({ mode, stage, difficulty, random, isCalm, hasTreat, emit })` | prepara una partita |
 | `update(dt)` | avanza di un passo fisso di 1/240 di secondo, come nel mockup |
-| `draw(pen, view)` | disegna; non cambia mai lo stato |
+| `drawScene(pen, view, state, options)` | disegna lo stato della partita; non lo cambia mai |
 | `press()`, `release()`, `cancel()` | premuto, rilasciato, annullato |
 | `aim(x, y)`, `steer(direction, isDown)` | posizione del dito; frecce |
 | `counter()`, `message()` | contatore in alto, frase in basso |
@@ -116,12 +122,12 @@ Percorso: Home, "Gioca", scelta dello sport, scelta della modalità, eventuale d
 | Home | `index.html`, `home.*` | sfondo del basket, logo, "Gioca", schermo intero a destra e, sul telefono, "Torna al Lab" a sinistra (sul computer sta fuori dalla cornice). Nient'altro |
 | Scelta dello sport | `home.js` (`#parco`) | sfondo del calcio, quattro cartoncini, "Scegli lo sport!", pulsante casa |
 | Scelta della modalità | `modes.js`, `*-modes.html` | tre cartoncini col personaggio, "‹ Sport" |
-| Partita | `scoreboard.js`, file di gioco | contatore in alto, "‹ Modi", scena, frase in basso |
+| Partita | `scoreboard.js`, file di gioco | contatore in alto, scena, in basso "‹ Modi" con accanto la frase |
 | Pannelli | `scoreboard.js` | difficoltà, "Riprendi" o "Ricomincia", pannello finale |
 | Album | `album.*` | una pagina per sport, 6 figurine, "n di 6", linguette |
 
 - **Album e altoparlante** stanno nella barra in alto della scelta dello sport e della scelta della modalità. Dalla scelta della modalità l'album si apre sulla pagina di quello sport. [Mara]
-- Pannello finale: "Ancora" (oppure "Avanti" o "Ricomincia" nei livelli), "Cambia difficoltà" dove esiste, "Cambia modo", come in `scoreboard.js`.
+- Pannello finale: "Ancora" (oppure "Avanti" o "Ricomincia" nei livelli), "Cambia difficoltà" dove esiste, "Cambia modo", come in `scoreboard.js`. I pulsanti compaiono solo dopo 0,6 secondi senza pressioni: ogni nuova pressione fa ripartire l'attesa e una pressione tenuta la ferma. Durante l'attesa Esc e il tasto B della Console non fanno nulla, e una pressione iniziata prima che i pulsanti si vedano non ne preme nessuno. Così chi sta ancora toccando per giocare non salta il risultato. [Scelta di Claude]
 - L'indirizzo della pagina non cambia durante il gioco. Il tasto Indietro del telefono torna alla pagina precedente del gioco, non esce subito. [Scelta di Claude]
 - I pulsanti di prova del mockup ("Tutte vinte", "Album a metà", `?treat`) non esistono nel gioco definitivo.
 
@@ -137,7 +143,7 @@ Percorso: Home, "Gioca", scelta dello sport, scelta della modalità, eventuale d
   - frisbee: il disco in volo scende, il cane lo prende e il volo conta.
 - Una pressione più corta di 0,12 secondi non è un tiro né un lancio.
 - **Le regole non dipendono dalla misura dello schermo.** Il campo è lo stesso in Telefono e in Console: in Console si vede più paesaggio intorno. Per questo livelli e record sono comuni alle due misure. [Scelta di Claude]
-  - In corsa e frisbee, in Console gli ostacoli si vedono arrivare prima. Resta così: stesse regole nelle due misure e nessun limite a quanto si vede in avanti. La Console serve a mostrare il gioco ai clienti, il telefono viene prima di tutto perché il gioco andrà sugli store. [Mara, 29 dicembre 2026]
+  - In corsa e frisbee, in Console gli ostacoli si vedono arrivare prima. Resta così: stesse regole nelle due misure e nessun limite a quanto si vede in avanti. La Console serve a mostrare il gioco ai clienti, il telefono viene prima di tutto perché il gioco andrà su Google Play. Niente iPhone e niente App Store; il pacchetto per Google Play si prepara solo quando lo dice Mara. [Mara, 29 dicembre 2026]
 
 ### Basket
 
@@ -184,8 +190,9 @@ File: `frisbee-rules.js`, `frisbee-throw.js`, `frisbee-game.js`.
    - L'aereo al contrario: la causa certa non è stata trovata. È dipinto in `park-sky.webp` con il muso a sinistra, mentre la bambina corre verso destra: è la spiegazione più probabile.
    - Nel gioco definitivo il cielo è uno sfondo fermo e pulito, disegnato dal codice con gli stessi colori. Nuvole e sole si ridisegnano a parte in `art/sky.js`, non ritagliati. Il sole sta fermo; le nuvole passano piano. Con "riduci movimento" stanno ferme. L'aereo non c'è più: tolto da Mara il 29 dicembre 2026.
    - Aquilone e uccelli non restano nel cielo: nel frisbee aquiloni e gabbiano sono cose da evitare o da toccare, e sullo sfondo confonderebbero. [Scelta di Claude]
-   - `park-town.webp` si usa in una copia senza uccelli e senza fumo, nelle stesse proporzioni (757x824), e continua a scorrere alternando dritto e specchio.
-   - Mara vede il nuovo cielo prima che diventi definitivo.
+   - Corsa: `park-town.webp` si usa in una copia senza uccelli e senza fumo, nelle stesse proporzioni (757x824), e continua a scorrere alternando dritto e specchio.
+   - Frisbee: dietro c'è l'altro angolo del parco, `park-corner.webp`, ricavato dallo sfondo orizzontale del basket, e sotto un prato invece della pista. Scorre sempre dritto, mai allo specchio; in Console a volte le stesse case si vedono due volte e va bene così. [Mara, 29 dicembre 2026]
+   - Mara ha approvato il cielo e il parco della corsa e lo sfondo del frisbee il 29 dicembre 2026.
 2. **Pappagallo della corsa** grande la metà: `drawFlyer` in `hurdles-surprises.js`, da 62 a 31.
 3. **Gabbiano**: si riprende `drawFlyingGull` approvato. Difetto da evitare: a 1280x800, alla massima altezza, l'ala toccava "Modi" per 0,11 secondi. Nel gioco definitivo l'ala non passa mai sotto pulsanti, contatore o "Spinta", in nessuna misura; si corregge la posizione degli elementi, non il volo. [Scelta di Claude]
 
@@ -233,12 +240,12 @@ Modello: `../fiori/site/frame.js`. Numeri confermati da Mara.
 ```
 Scelta dello sport                    Partita
 +--------------------------------+    +--------------------------------+
-| casa               album  audio|    | ‹ Modi    [ contatore ]        |
+| casa               album  audio|    |          [ contatore ]         |
 |        Scegli lo sport!        |    |                                |
 | +-----+ +-----+ +-----+ +-----+|    |     scena a tutta larghezza    |
 | |     | |     | |     | |     ||    |                                |
 | +-----+ +-----+ +-----+ +-----+|    |                                |
-+--------------------------------+    | frase                          |
++--------------------------------+    | ‹ Modi   frase                 |
                                       +--------------------------------+
 
 Modalità: tre cartoncini affiancati   Album: 3 figurine per riga, 2 righe
@@ -341,6 +348,8 @@ I 24 suoni di `mockup/sounds.js`, approvati uno per uno. Effetti brevi creati da
 
 ## 12. Dentro un altro gioco
 
+**Rimandata il 30 dicembre 2026** (compito 20 del piano): serve solo se il gioco entra in Top Pop Ville, quindi si costruisce quando Mara lo decide. Il gioco pubblicato non ha niente di questa sezione.
+
 Serve a non dover riaprire il codice in futuro. **Non** collega niente a Top Pop Ville.
 
 - Si attiva con `index.html#incorporato` dentro un'altra pagina. Schema di `../fiori/integrazione/PROTOCOLLO.md`, prefisso `top-sports:`, versione 1.
@@ -352,17 +361,19 @@ Serve a non dover riaprire il codice in futuro. **Non** collega niente a Top Pop
 
 ## 13. Installazione, senza rete, schermo intero, Lab
 
-- `manifest.webmanifest`: nome e nome breve "Top-Sports", icone 192, 512 e 512 maskable, percorsi relativi, `display` come in `../rosmarino`. Le icone nascono dal logo di Mara e lei le vede prima.
-- `sw.js`: copia di tutti i file, nome `top-sports-<numero>`, alzato a ogni modifica. Cancella solo le copie col proprio prefisso. Non si registra se il gioco è incorporato.
-- Schermo intero: pulsante sulla home, nascosto se il gioco è già a schermo intero, installato, incorporato o se il browser non lo permette. Su iPhone di solito non c'è. Resta attivo passando da una pagina all'altra.
+- `manifest.webmanifest`: nome e nome breve "Top-Sports", icone 192, 512 e 512 maskable, percorsi relativi, `display` come in `../rosmarino`. Le icone sono come le scatole dello scaffale: colore della scatola, 12 raggi e logo. [Mara, 29 dicembre 2026]
+- Identità: `"id": "/top-sports/"` è l'unico valore non relativo del manifest e non si cambia più, perché per Chrome un `id` diverso è un'altra app. [Scelta di Claude]
+- `sw.js`: copia di tutti i file, nome `top-sports-<numero>`, alzato a ogni modifica. Cancella solo le copie col proprio prefisso. Non si registra se il gioco è incorporato. Su `localhost` è spento, a meno che l'indirizzo abbia `?offline`. [Scelta di Claude]
+- Aggiornamento automatico: il gioco si ricarica da solo soltanto dalla home, mai durante una partita, con un pannello aperto o a schermo intero. I limiti noti sono nella sezione 9 della consegna. [Scelta di Claude]
+- Schermo intero: pulsante sulla home, nascosto se il gioco è già a schermo intero, installato, incorporato o se il browser non lo permette. Resta attivo passando da una pagina all'altra.
 - "Torna al Lab" porta a `https://lab.maramelchiori.it/`, nella stessa scheda. Sul telefono sta nella home; sul computer sta fuori dalla cornice, come negli altri giochi, e nella home non si ripete.
-- `publish.json`: `output: "site"`, scheda con `name: "Top-Sports"`, `logo: "assets/logo-card.webp"` (dal logo "TOP sports", al massimo 512 KB), `color`, `inDevelopment: true`. Il colore proposto è `#4fbfe6`, l'azzurro del cielo del basket: il verde `#7eda57` del cartoncino del calcio è quasi uguale a quello di Top-Pet (`#7CCF4F`), che sullo scaffale sta proprio accanto. Mara lo vede con la scheda. [Scelta di Claude]
-- Lo scaffale prevede già `top-sports` all'ultimo posto: `contabo-publisher` non si tocca.
+- `publish.json`: `output: "site"`, scheda con `name: "Top-Sports"`, `logo: "assets/logo-card.webp"` (dal logo "TOP sports", al massimo 512 KB), `color`, `inDevelopment: false`: "in sviluppo" è stato tolto il 29 dicembre 2026 su richiesta di Mara. Il colore è `#4fbfe6`, l'azzurro del cielo del basket: il verde `#7eda57` del cartoncino del calcio è quasi uguale a quello di Top-Pet (`#7CCF4F`), che sullo scaffale sta proprio accanto. Scheda approvata da Mara il 29 dicembre 2026.
+- Lo scaffale prevede già `top-sports`, dopo Top-Pet e prima di Top Parking, e mai prima di Top Pop Ville: `contabo-publisher` non si tocca.
 - I caratteri "Bagel Fat One" e Lexend stanno in `site/font/` con le loro licenze, copiate da `../fiori/site/font/`.
 
 ## 14. Accessibilità
 
-- "Riduci movimento" vale se lo chiede il sistema o la città. Ogni sport resta giocabile e ogni figurina resta possibile. Dove il mockup ha già una versione calma, si riprende.
+- "Riduci movimento" vale se lo chiede il sistema o la città. Si legge quando comincia la partita: chi cambia l'impostazione a metà vede l'effetto dalla partita dopo. [Scelta di Claude] Ogni sport resta giocabile e ogni figurina resta possibile. Dove il mockup ha già una versione calma, si riprende.
 - Pulsanti di almeno 44x44 pixel. Tutto si fa anche da tastiera, con il fuoco sempre visibile.
 - Contatore e frasi si leggono anche con un lettore di schermo, come nel mockup. La figurina vinta si riconosce dalla scritta "Vinta!", non solo dal colore.
 
@@ -380,9 +391,9 @@ Serve a non dover riaprire il codice in futuro. **Non** collega niente a Top Pop
 | Comandi | premuto e rilasciato da ogni fonte, rilascio quando la finestra perde il fuoco |
 | Cornice | misure ai limiti: 1440x900, 1280x800, 1120x650, 1120x560, 560 di altezza, minimo di 360 |
 | Senza rete | elenco dei file uguale al contenuto di `site/`, numero della copia alzato |
-| Incorporato | messaggi, origine sbagliata, stato rovinato, nessun uso di `localStorage` |
+| Incorporato (rimandato, sezione 12) | messaggi, origine sbagliata, stato rovinato, nessun uso di `localStorage` |
 
-In più, per ogni parte: controllo nel browser in Telefono e Console, a 1440x900 e 1280x800, e a misura di telefono (390x844 e 844x390). Le simulazioni non misurano i riflessi: **la difficoltà la decide la prova di Mara**. Claude non ha mai provato il gioco su un telefono vero: serve una prova di Mara prima di togliere "in sviluppo".
+In più, per ogni parte: controllo nel browser in Telefono e Console, a 1440x900 e 1280x800, e a misura di telefono (390x844 e 844x390). Le simulazioni non misurano i riflessi: **la difficoltà la decide la prova di Mara**. Claude non ha mai provato il gioco su un telefono vero: la prova di Mara è ancora da fare, anche se "in sviluppo" è già stato tolto.
 
 ## 16. Ordine di costruzione [Mara]
 
@@ -391,9 +402,9 @@ In più, per ogni parte: controllo nel browser in Telefono e Console, a 1440x900
 3. Corsa, con il nuovo cielo.
 4. Frisbee.
 5. Album e premi.
-6. Installazione, senza rete, scheda del Lab, modalità incorporata.
+6. Installazione, senza rete, scheda del Lab. La modalità incorporata è rimandata (sezione 12).
 
-Mara prova ogni parte, in Telefono e in Console, prima che cominci la successiva. I conteggi delle figurine partono dalla prima parte, così album e premi trovano già i dati. I quattro sport escono insieme.
+Mara prova ogni parte, in Telefono e in Console, prima che cominci la successiva. È stato così per le parti 1, 2 e 3; il 29 dicembre 2026 Mara ha chiesto di fare le parti 4 e 5 di seguito e di mettere subito la scatola sullo scaffale, per provarle poi dal telefono. I conteggi delle figurine partono dalla prima parte, così album e premi trovano già i dati. I quattro sport escono insieme.
 
 ## 17. Risposte di Mara e cose da provare
 

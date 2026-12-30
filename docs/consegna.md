@@ -1,6 +1,6 @@
 # Consegna: Lab: Sport ("Top-sports")
 
-Stato al 29 dicembre 2026. Raccoglie quello che Mara ha deciso provando i mockup. Serve a chi scrive il documento di design e poi il gioco definitivo.
+Stato al 30 dicembre 2026. Raccoglie quello che Mara ha deciso provando i mockup. Serve a chi scrive il documento di design e poi il gioco definitivo.
 
 I numeri esatti stanno nel codice di `mockup/`: se questo documento e il mockup approvato non coincidono, vale il mockup.
 
@@ -26,7 +26,7 @@ Un gioco del Lab di Mara, da solo e non dentro un altro gioco: un campetto di qu
 | Nome definitivo | "Top-Sports" |
 | Documento di design (`docs/superpowers/specs/2026-12-28-top-sports-design.md`) | approvato il 28 dicembre 2026 |
 | Piano di costruzione (`docs/superpowers/plans/2026-12-28-top-sports.md`) | approvato il 29 dicembre 2026 |
-| Gioco definitivo | parte 1 (base e basket) approvata il 29 dicembre 2026; parte 2 (calcio) approvata il 29 dicembre 2026; parte 3 (corsa) approvata il 29 dicembre 2026; parte 4 (frisbee) e parte 5 (album, figurine e premi) costruite e controllate il 29 dicembre 2026, da provare con Mara; in linea dal 29 dicembre 2026 su <https://lab.maramelchiori.it/top-sports/>; parte 6: installazione, uso senza rete e aggiornamento automatico costruiti il 30 dicembre 2026 (compito 18), da provare su un telefono vero; mancano la modalità incorporata (compito 20) e la chiusura del gioco (compito 21) |
+| Gioco definitivo | parte 1 (base e basket) approvata il 29 dicembre 2026; parte 2 (calcio) approvata il 29 dicembre 2026; parte 3 (corsa) approvata il 29 dicembre 2026; parte 4 (frisbee) e parte 5 (album, figurine e premi) costruite e controllate il 29 dicembre 2026, da provare con Mara; in linea dal 29 dicembre 2026 su <https://lab.maramelchiori.it/top-sports/>; parte 6: installazione, uso senza rete e aggiornamento automatico (compito 18) pubblicati il 30 dicembre 2026, da provare su un telefono vero; chiusura del gioco (compito 21) in corso; modalità incorporata (compito 20) rimandata finché Mara non decide su Top Pop Ville |
 
 Il gioco non si inventa da capo: disegni, regole, livelli, tiro e pagine approvati si riprendono. Il codice del mockup però è nato come prova usa e getta, senza test: va riordinato e provato.
 
@@ -174,7 +174,7 @@ Riferimenti da leggere e **non modificare**: `../fiori` (struttura, cornici, mod
 - `localStorage` con chiave propria e versione.
 - Modalità incorporata: `postMessage` con prefisso proprio, versione 1 (ready, open, state, key, pause, close, error). Se incorporato, niente `localStorage` e il suono lo decide la città.
 - `integrazione/` si scrive per ultima. L'ingresso dentro Top Pop Ville **non è approvato**.
-- Scaffale: l'ordine del Lab prevede già questo gioco all'ultimo posto con lo slug `top-sports`. Finché il repo si chiama `top-sports` non serve toccare `contabo-publisher`.
+- Scaffale: l'ordine del Lab prevede già questo gioco, con lo slug `top-sports`, dopo Top-Pet e prima di Top Parking. Finché il repo si chiama `top-sports` non serve toccare `contabo-publisher`.
 
 Vincoli, parole di Mara:
 
