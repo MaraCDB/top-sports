@@ -299,7 +299,7 @@ Che cosa conta, controllato nel codice del mockup. Le precisazioni sono [Scelta 
 
 ### Quando si annuncia una figurina [Mara]
 
-1. Subito, durante la partita: una striscia sotto il contatore per circa 2,5 secondi, con il disegno piccolo e "Figurina vinta!", più il suono `sticker`. Non ferma il gioco, non copre la scena e non riceve tocchi.
+1. Subito, durante la partita: una striscia sotto il contatore per circa 2,5 secondi, con il disegno piccolo e "Figurina vinta!", più il suono `sticker`. Non ferma il gioco e non riceve tocchi. In quel tempo può coprire un pezzo di scena, a volte per un attimo anche la palla o l'aquilone: va bene così. [Mara]
 2. Alla fine: il pannello finale mostra le figurine vinte in quella partita.
 3. Chi esce prima della fine le vede in un pannello uguale nella scelta della modalità.
 
