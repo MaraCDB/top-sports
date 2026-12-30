@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import { runInNewContext } from 'node:vm';
 
 const SITE = new URL('../site/', import.meta.url);
@@ -40,6 +41,8 @@ function serverWith(version, filesBeforeFailure = Infinity) {
 function startWorker({ cacheName = currentCache, fetch = offline, stores = new Map() } = {}) {
   const listeners = {};
   const added = [];
+  const savedAtSkipWaiting = [];
+  const copiesAtClaim = [];
   const addressOf = ({ url }) => new URL(url, SCOPE).href;
   const withoutQuery = (address) => address.split('?')[0];
   const open = async (name) => {
@@ -49,6 +52,7 @@ function startWorker({ cacheName = currentCache, fetch = offline, stores = new M
       async addAll(requests) {
         for (const request of requests) {
           added.push(request);
+          await nextTurn();
           entries.set(addressOf(request), await fetch(request));
         }
       },
@@ -61,10 +65,14 @@ function startWorker({ cacheName = currentCache, fetch = offline, stores = new M
   const self = {
     addEventListener: (type, listener) => (listeners[type] = listener),
     registration: { scope: SCOPE },
-    clients: { claim: async () => {} },
-    skipWaiting: async () => {},
+    clients: { claim: async () => copiesAtClaim.push([...stores.keys()]) },
+    skipWaiting: async () => savedAtSkipWaiting.push(stores.get(cacheName)?.size ?? 0),
   };
-  const caches = { open, keys: async () => [...stores.keys()], delete: async (name) => stores.delete(name) };
+  const remove = async (name) => {
+    await nextTurn();
+    return stores.delete(name);
+  };
+  const caches = { open, keys: async () => [...stores.keys()], delete: remove };
   const Request = class {
     constructor(url, options) {
       Object.assign(this, { url, ...options });
@@ -80,7 +88,7 @@ function startWorker({ cacheName = currentCache, fetch = offline, stores = new M
     return response;
   }
   const get = (path, method = 'GET') => send('fetch', { method, url: new URL(path, SCOPE).href });
-  return { send, get, added, stores };
+  return { send, get, added, stores, savedAtSkipWaiting, copiesAtClaim };
 }
 
 const answersOf = (worker) => Promise.all(worker.added.map(({ url }) => worker.get(url)));
@@ -99,6 +107,15 @@ test('a new version deletes only the old copies of this game', async () => {
   await startWorker({ stores }).send('activate');
   assert.match(currentCache, /^top-sports-\d+$/);
   assert.deepEqual([...stores.keys()], [...others, currentCache]);
+});
+
+test('a new version takes over by itself, once all its files are saved and the old copies are gone', async () => {
+  const stores = new Map(['top-pet-1', 'top-sports-0'].map((name) => [name, new Map()]));
+  const worker = startWorker({ stores, fetch: serverWith('saved') });
+  await worker.send('install');
+  assert.deepEqual(worker.savedAtSkipWaiting, [worker.added.length]);
+  await worker.send('activate');
+  assert.deepEqual(worker.copiesAtClaim, [['top-pet-1', currentCache]]);
 });
 
 test('without network the saved copy answers, whatever the query, and only inside this game', async () => {
@@ -142,6 +159,7 @@ test('an interrupted installation leaves the previous version whole, and a later
   const oldAnswers = previous.added.map(({ url }) => `old ${url}`);
   const interrupted = startWorker({ stores, cacheName: 'top-sports-next', fetch: serverWith('new', 5) });
   await assert.rejects(interrupted.send('install'), /offline/);
+  assert.deepEqual(interrupted.savedAtSkipWaiting, []);
   assert.deepEqual(await answersOf(previous), oldAnswers);
   const next = startWorker({ stores, cacheName: 'top-sports-next', fetch: serverWith('new', siteFiles().length) });
   await next.send('install');
