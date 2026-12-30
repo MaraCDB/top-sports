@@ -1,4 +1,4 @@
-const CACHE = 'top-sports-1';
+const CACHE = 'top-sports-2';
 const FILES = [
   './', 'controls.js', 'data.js', 'device.js', 'frame.js', 'game.js', 'index.html', 'manifest.webmanifest', 'progress.js', 'rules.js', 'save.js', 'sounds.js', 'storage.js', 'style.css',
   'art/backdrop.js', 'art/court-wide.webp', 'art/court.webp', 'art/dog-ready.webp', 'art/dog-run.webp', 'art/dog-shock.webp', 'art/dog-spin.webp', 'art/dog-win.webp', 'art/keeper-ready.svg', 'art/keeper-save.svg', 'art/logo.webp', 'art/meadow.js', 'art/park-corner.webp', 'art/park-town.webp', 'art/pet.js', 'art/pitch-wide.webp', 'art/pitch.webp', 'art/player.js', 'art/runner-happy.webp', 'art/runner-jump.webp', 'art/runner-ready.webp', 'art/runner-run.webp', 'art/runner-stumble.webp', 'art/runner.webp', 'art/sky.js', 'art/sticker-parts.js', 'art/stickers.js', 'art/treats.js',

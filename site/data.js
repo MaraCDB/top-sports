@@ -26,7 +26,7 @@ export const STICKERS = [
   { id: 'slip', sport: 'hurdles', title: 'Premio scivolone', hint: 'Scivola su 10 bucce di banana', goal: 10, measure: 'slips' },
   { id: 'firstKilometre', sport: 'frisbee', title: 'Un chilometro', hint: 'Vola per 1 km in tutto', goal: 1000, measure: 'metres' },
   { id: 'worldTour', sport: 'frisbee', title: 'Giro del mondo', hint: 'Vola per 5 km in tutto', goal: 5000, measure: 'metres' },
-  { id: 'starCatcher', sport: 'frisbee', title: 'Acchiappastelle', hint: 'Prendi 150 stelle', goal: 150, measure: 'stars' },
+  { id: 'starCatcher', sport: 'frisbee', title: 'Acchiappa\u00adstelle', hint: 'Prendi 150 stelle', goal: 150, measure: 'stars' },
   { id: 'treeHit', sport: 'frisbee', title: 'Ciao, albero!', hint: 'Finisci su 10 alberi', goal: 10, measure: 'trees' },
   { id: 'kiteHit', sport: 'frisbee', title: 'Scusa, aquilone!', hint: 'Urta 10 aquiloni', goal: 10, measure: 'kites' },
   { id: 'flyingCatch', sport: 'frisbee', title: 'Presa al volo', hint: 'Fai prendere 50 dischi al cane', goal: 50, measure: 'catches' },

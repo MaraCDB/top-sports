@@ -7,6 +7,9 @@ const KEY_BUTTONS = {
   Escape: 'b',
 };
 
+const PRESS_KEYS = [...Object.keys(KEY_BUTTONS), 'Enter', 'NumpadEnter'];
+const OUTER_CONTROLS = '#lab, [data-choice]';
+const QUIET_TIME = 600;
 const HEADINGS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const SHORTEST_STEP = 6;
 const SIDEWAYS_COST = 2.2;
@@ -81,6 +84,78 @@ export function createControls({ send, isPlaying }) {
   };
 }
 
+const isShortcut = ({ altKey, ctrlKey, metaKey }) => altKey || ctrlKey || metaKey;
+
+/**
+ * Follows what is held down anywhere in `page`: fingers, mouse, pen, console buttons, Enter and the keys of the game.
+ * `awaitQuiet(onQuiet)` calls `onQuiet` once, after 0.6 s with nothing pressed; every press starts the wait again and `stopWaiting` drops it.
+ * `beganEarly(click)` tells whether the finger, mouse or pen of a click went down before what `onQuiet` shows was on screen.
+ */
+export function watchPresses(page) {
+  const held = new Set();
+  const pressTimes = new Map();
+  let shownAt = 0;
+  let onQuiet = null;
+  let timer = null;
+
+  function finish() {
+    const announceQuiet = onQuiet;
+    onQuiet = null;
+    shownAt = Infinity;
+    announceQuiet();
+    page.requestAnimationFrame((frameTime) => (shownAt = frameTime));
+  }
+
+  function restart() {
+    page.clearTimeout(timer);
+    if (onQuiet && !held.size) timer = page.setTimeout(finish, QUIET_TIME);
+  }
+
+  function press(source) {
+    held.add(source);
+    restart();
+  }
+
+  function release(source) {
+    held.delete(source);
+    restart();
+  }
+
+  function releaseAll() {
+    held.clear();
+    restart();
+  }
+
+  const listen = (type, listener) => page.addEventListener(type, listener, { capture: true });
+  listen('pointerdown', ({ button, pointerId, timeStamp }) => {
+    pressTimes.set(pointerId, timeStamp);
+    if (button === 0) press(pointerId);
+  });
+  listen('pointerup', ({ pointerId }) => release(pointerId));
+  listen('pointercancel', ({ pointerId }) => release(pointerId));
+  listen('keydown', (event) => {
+    if (PRESS_KEYS.includes(event.code) && !isShortcut(event)) press(event.code);
+  });
+  listen('keyup', ({ code, key }) => {
+    if (key === 'Meta') releaseAll();
+    else if (PRESS_KEYS.includes(code)) release(code);
+  });
+  listen('visibilitychange', releaseAll);
+  page.addEventListener('blur', releaseAll);
+
+  return {
+    awaitQuiet(listener) {
+      onQuiet = listener;
+      restart();
+    },
+    stopWaiting() {
+      page.clearTimeout(timer);
+      onQuiet = null;
+    },
+    beganEarly: ({ pointerId }) => pressTimes.get(pointerId) < shownAt,
+  };
+}
+
 function capturePointer(element, pointerId) {
   try {
     element.setPointerCapture(pointerId);
@@ -89,7 +164,10 @@ function capturePointer(element, pointerId) {
   }
 }
 
-/** Listens to the game field, the keyboard of the page and the `[data-button]` buttons found in root. */
+/**
+ * Listens to the game field, the keyboard of the page and the `[data-button]` buttons found in root.
+ * The space bar on a control outside the frame presses that control; Enter kept down presses once.
+ */
 export function connectControls(controls, { field, root, page }) {
   const pointOf = (event) => {
     const box = field.getBoundingClientRect();
@@ -107,10 +185,14 @@ export function connectControls(controls, { field, root, page }) {
   field.addEventListener('contextmenu', (event) => event.preventDefault());
 
   page.addEventListener('keydown', (event) => {
+    if (event.repeat && event.key === 'Enter') event.preventDefault();
     const name = KEY_BUTTONS[event.code];
-    if (!name || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!name || isShortcut(event)) return;
     event.preventDefault();
-    if (!event.repeat) controls.button(name, true, 'keyboard');
+    if (event.repeat) return;
+    const outerControl = name === 'a' && event.target.closest(OUTER_CONTROLS);
+    if (outerControl) outerControl.click();
+    else controls.button(name, true, 'keyboard');
   });
   page.addEventListener('keyup', (event) => {
     const name = KEY_BUTTONS[event.code];

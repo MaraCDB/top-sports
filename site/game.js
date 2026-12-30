@@ -1,5 +1,5 @@
 import { playerUrl } from './art/player.js';
-import { connectControls, createControls, nextFocus } from './controls.js';
+import { connectControls, createControls, nextFocus, watchPresses } from './controls.js';
 import { SPORTS, TREATS } from './data.js';
 import { createUpdates } from './device.js';
 import { createFrame } from './frame.js';
@@ -52,7 +52,7 @@ export function createGame({ root, keeper, random, isEmbedded, serviceWorker }) 
   const albumButton = element(document, 'button', { type: 'button', className: 'tag album', innerHTML: ALBUM, 'aria-label': 'Album delle figurine' });
   const tools = element(document, 'div', { className: 'tools' }, [albumButton, speaker]);
   root.replaceChildren(box, overlay);
-  const panel = createPanel(overlay, { behind: box });
+  const panel = createPanel(overlay, { behind: box, presses: watchPresses(window) });
   const sounds = createSounds({ random });
   const controls = createControls({ send, isPlaying });
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');

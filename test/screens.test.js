@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describeEnding } from '../site/rules.js';
 import { placeHome } from '../site/screens/home.js';
-import { difficultyPanel, endingPanel, openEnding, openingChoice, pausePanel, resumePanel } from '../site/screens/panel.js';
+import { difficultyPanel, endingPanel, openEnding, openingChoice, pausePanel, prizesPanel, resumePanel } from '../site/screens/panel.js';
 import { SPORT_PARTS } from '../site/sports/index.js';
 
 const texts = {
@@ -89,6 +90,25 @@ test('back from the difficulties after a match returns to its ending, and back f
   shown[1].panel.actions[0].run();
   shown[2].back();
   assert.deepEqual(done, ['easy', 'leave']);
+});
+
+test('only the final panel waits for quiet', () => {
+  const others = [difficultyPanel({ texts, records: {}, mode: 'balls' }), resumePanel({ texts, stage: 1 }), pausePanel({}), prizesPanel({ prizes: { stickers: ['jumps'] } })];
+  assert.equal(panelAfter({ mode: 'balls', result: { score: 4, title: '4 canestri' } }).waitsForQuiet, true);
+  others.forEach(({ waitsForQuiet }) => assert.equal(waitsForQuiet, undefined));
+});
+
+test('the choices that wait for quiet are hidden, and only the wait hides them', () => {
+  const style = readFileSync(new URL('../site/style.css', import.meta.url), 'utf8');
+  assert.match(style, /\.choices\.is-waiting \{\s*visibility: hidden;/);
+  assert.match(style, /\.choices\.after-quiet \{\s*animation: none;/);
+});
+
+test('the choice taken with the arrows has its ring only while it has the focus', () => {
+  const style = readFileSync(new URL('../site/style.css', import.meta.url), 'utf8');
+  const rings = style.match(/\.is-chosen\S*/g);
+  assert.ok(rings.length > 0);
+  rings.forEach((ring) => assert.equal(ring, '.is-chosen:focus'));
 });
 
 const homeIn = (width, height) => placeHome({ width, height, barTop: 12, barBottom: 58 });

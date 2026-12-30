@@ -87,7 +87,8 @@ function createNode(document) {
     getAttribute: (name) => attributes.get(name) ?? null,
     removeAttribute: (name) => attributes.delete(name),
     addEventListener: (type, listener) => (listeners[type] = listener),
-    click: () => listeners.click(),
+    fire: (type, event) => listeners[type](event),
+    click: (event = {}) => listeners.click(event),
     getContext: () => pen,
     querySelector: () => null,
     querySelectorAll: () => [],
@@ -145,24 +146,36 @@ function startGame(save = createSave(), { isEmbedded = true, serviceWorker } = {
   const done = [];
   const listeners = {};
   const pageListeners = {};
-  const history = createHistory((event) => pageListeners.popstate(event));
+  const firePage = (type, event) => pageListeners[type].forEach((listener) => listener(event));
+  const history = createHistory((event) => firePage('popstate', event));
   const document = {
     visibilityState: 'visible',
     createElement: () => createNode(document),
     addEventListener: (type, listener) => (listeners[type] ??= []).push(listener),
     removeEventListener() {},
   };
-  let frame = null;
+  let frames = [];
   let now = 0;
+  let timer = null;
+  const consoleB = createNode(document);
+  consoleB.dataset.button = 'b';
   document.body = document.createElement();
   document.body.querySelector = () => document.createElement();
+  document.body.querySelectorAll = (selector) => (selector === '[data-button]' ? [consoleB] : []);
   document.defaultView = {
     history,
     location: { reload: () => done.push('reload') },
     matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
-    addEventListener: (type, listener) => (pageListeners[type] = listener),
-    requestAnimationFrame: (tick) => (frame = tick),
-    cancelAnimationFrame: () => (frame = null),
+    addEventListener: (type, listener) => (pageListeners[type] ??= []).push(listener),
+    setTimeout: (run, delay) => (timer = { run, at: now + delay }),
+    clearTimeout(cleared) {
+      if (cleared === timer) timer = null;
+    },
+    requestAnimationFrame(tick) {
+      frames.push(tick);
+      return tick;
+    },
+    cancelAnimationFrame: (cancelled) => (frames = frames.filter((tick) => tick !== cancelled)),
     ResizeObserver: class {
       observe() {}
     },
@@ -182,7 +195,7 @@ function startGame(save = createSave(), { isEmbedded = true, serviceWorker } = {
   const [box, overlay] = root.children;
   listeners.pointerdown.forEach((listener) => listener({ target: { closest: () => box } }));
 
-  const press = (area, text) => find(area, (node) => node.className !== 'choices' && node.getAttribute('type') !== null && node.textContent.includes(text)).click();
+  const press = (area, text, event) => find(area, (node) => node.className !== 'choices' && node.getAttribute('type') !== null && node.textContent.includes(text)).click(event);
   const game = {
     history,
     done,
@@ -190,7 +203,19 @@ function startGame(save = createSave(), { isEmbedded = true, serviceWorker } = {
       for (let count = 0; count < pages; count += 1) history.back();
       history.arrive();
     },
-    pressKey: (code) => pageListeners.keydown({ code, preventDefault() {} }),
+    pressKey(code) {
+      for (const type of ['keydown', 'keyup']) firePage(type, { code, target: document.body, preventDefault() {} });
+    },
+    pressConsoleB() {
+      const finger = { pointerId: 1, button: 0, preventDefault() {} };
+      for (const type of ['pointerdown', 'pointerup']) {
+        firePage(type, finger);
+        consoleB.fire(type, finger);
+      }
+    },
+    hasTimer: () => timer !== null,
+    hasChoices: () => !findClass(overlay, 'choices').className.includes('is-waiting'),
+    choicesClass: () => findClass(overlay, 'choices').className,
     fillScreen(isFull) {
       document.fullscreenElement = isFull ? document.body : null;
       listeners.fullscreenchange.forEach((listener) => listener());
@@ -202,13 +227,19 @@ function startGame(save = createSave(), { isEmbedded = true, serviceWorker } = {
     focused: () => document.activeElement,
     press: (text) => press(box, text),
     pressNamed: (name) => find(box, (node) => node.getAttribute('aria-label') === name).click(),
-    choose: (text) => press(overlay, text),
+    choose: (text, event) => press(overlay, text, event),
+    touch: (pointerId) => firePage('pointerdown', { pointerId, button: 0, timeStamp: now }),
+    blur: () => firePage('blur'),
     emit: (event) => emit(event),
     end: (known = ENDED) => (ending = known),
     play(seconds) {
       for (const until = now + seconds * 1000; now < until; ) {
         now += 1000 / 60;
-        frame?.(now);
+        frames.splice(0).forEach((tick) => tick(now));
+        if (!timer || timer.at > now) continue;
+        const { run } = timer;
+        timer = null;
+        run();
       }
     },
     hide() {
@@ -332,6 +363,80 @@ test('the last shot before a late result still makes one sound', () => {
   game.play(1);
   assert.deepEqual(game.panel().stickers, ['Primi canestri', 'Palla di fuoco']);
   assert.deepEqual(heard(), STICKER_SOUND);
+});
+
+const BACKS = [(game) => game.pressKey('Escape'), (game) => game.pressConsoleB()];
+
+function openFinalPanel(options) {
+  const game = startGame(createSave(), options);
+  game.end();
+  game.play(0.1);
+  assert.equal(game.panel().title, '7 su 10');
+  return game;
+}
+
+test('the final panel shows its choices after the quiet, and only then Escape and B leave it', () => {
+  for (const back of BACKS) {
+    const game = openFinalPanel();
+    assert.equal(game.hasChoices(), false);
+    for (let press = 0; press < 5; press += 1) {
+      game.play(0.4);
+      back(game);
+      assert.equal(game.panel().title, '7 su 10');
+      assert.equal(game.hasChoices(), false);
+    }
+    game.play(0.7);
+    assert.equal(game.hasChoices(), true);
+    assert.equal(game.choicesClass(), 'choices after-quiet');
+    assert.equal(game.panel().title, '7 su 10');
+    back(game);
+    assert.equal(game.panel(), null);
+    assert.equal(game.page(), 'screen modes-page');
+  }
+});
+
+test('a finger down since before the choices were shown chooses nothing, the next one and a screen reader do', () => {
+  for (const click of [{ pointerId: 6 }, { pointerId: -1 }]) {
+    const game = openFinalPanel();
+    game.touch(5);
+    game.blur();
+    game.play(0.7);
+    assert.equal(game.hasChoices(), true);
+    game.choose('Cambia modo', { pointerId: 5 });
+    assert.equal(game.panel().title, '7 su 10');
+    if (click.pointerId === 6) game.touch(6);
+    game.choose('Cambia modo', click);
+    assert.equal(game.panel(), null);
+    assert.equal(game.page(), 'screen modes-page');
+  }
+});
+
+test('leaving the final panel during the wait leaves nothing behind, and the next panel does not wait', () => {
+  for (const back of BACKS) {
+    const game = openFinalPanel({ isEmbedded: false });
+    game.goBack();
+    assert.equal(game.page(), 'screen modes-page');
+    assert.equal(game.panel(), null);
+    assert.equal(game.hasTimer(), false);
+    game.press('10 palloni');
+    assert.equal(game.panel().title, 'Quanto difficile?');
+    assert.equal(game.hasChoices(), true);
+    assert.equal(game.hasTimer(), false);
+    back(game);
+    assert.equal(game.panel(), null);
+  }
+});
+
+test('the difficulties opened from the final panel do not wait, the final panel opened again does', () => {
+  const game = openFinalPanel();
+  game.play(0.7);
+  game.choose('Cambia difficoltà');
+  assert.equal(game.hasChoices(), true);
+  game.pressKey('Escape');
+  assert.equal(game.panel().title, '7 su 10');
+  assert.equal(game.hasChoices(), false);
+  game.play(0.7);
+  assert.equal(game.hasChoices(), true);
 });
 
 test('after the final panel the same stickers are not shown again', () => {

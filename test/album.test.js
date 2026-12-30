@@ -392,6 +392,11 @@ test('the album opens on its sport, with title, hint and progress of each sticke
   assert.equal(seen.backs, 1);
 });
 
+test('a long word in a name can break in the album, where the slot is narrow', () => {
+  const longWords = STICKERS.flatMap(({ title }) => title.split(' ')).filter((word) => word.length > 12);
+  assert.deepEqual(longWords, ['Acchiappa\u00adstelle']);
+});
+
 test('the tabs change the sport in place, without leaving the page', () => {
   const { box, tabs, treat, seen } = openAlbum(saveWith('hurdles', { won: 6 }));
   const before = [...box.children];
@@ -428,6 +433,7 @@ function startGame(save) {
   document.defaultView = {
     matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
     addEventListener() {},
+    clearTimeout() {},
     ResizeObserver: class {
       observe() {}
     },
