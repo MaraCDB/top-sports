@@ -8,7 +8,7 @@ const MAX_LOGO_BYTES = 512 * 1024;
 test('the Lab card shows the approved name, color and ribbon', async () => {
   const { output, card } = JSON.parse(await readFile(fromRoot('publish.json'), 'utf8'));
   assert.equal(output, 'site');
-  assert.deepEqual(card, { name: 'Top-Sports', logo: 'assets/logo-card.webp', color: '#4fbfe6', inDevelopment: true });
+  assert.deepEqual(card, { name: 'Top-Sports', logo: 'assets/logo-card.webp', color: '#4fbfe6', inDevelopment: false });
 });
 
 test('the published folder has a page and the card logo is a WebP picture within the size limit', async () => {

@@ -158,7 +158,7 @@ Parti che mancano:
 Riferimenti da leggere e **non modificare**: `../fiori` (struttura, cornici, modalità incorporata, `integrazione/`), `../top-pet` e `../rosmarino` (installazione, `sw.js`, schermo intero).
 
 - Sito statico in `site/`, senza build né dipendenze. Test con `node --test`. ESLint come in `../rosmarino`.
-- `publish.json` con `output: "site"` e la scheda (`name`, `logo: "assets/logo-card.webp"`, `color`, `inDevelopment: true`).
+- `publish.json` con `output: "site"` e la scheda (`name`, `logo: "assets/logo-card.webp"`, `color`, `inDevelopment: false`: Mara ha fatto togliere "in sviluppo" il 29 dicembre 2026).
 - Installabile: manifest, icone 192, 512 e 512 maskable, percorsi relativi.
 - Schermo intero sul telefono; nascosto se il gioco è installato, incorporato o se il browser non lo permette.
 - `localStorage` con chiave propria e versione.
