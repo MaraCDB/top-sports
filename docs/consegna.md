@@ -26,7 +26,7 @@ Un gioco del Lab di Mara, da solo e non dentro un altro gioco: un campetto di qu
 | Nome definitivo | "Top-Sports" |
 | Documento di design (`docs/superpowers/specs/2026-12-28-top-sports-design.md`) | approvato il 28 dicembre 2026 |
 | Piano di costruzione (`docs/superpowers/plans/2026-12-28-top-sports.md`) | approvato il 29 dicembre 2026 |
-| Gioco definitivo | parte 1 (base e basket) approvata il 29 dicembre 2026; parte 2 (calcio) approvata il 29 dicembre 2026; parte 3 (corsa) approvata il 29 dicembre 2026; parte 4 (frisbee) e parte 5 (album, figurine e premi) costruite e controllate il 29 dicembre 2026, da provare con Mara; in linea dal 29 dicembre 2026 su <https://lab.maramelchiori.it/top-sports/>; dopo, installazione e resto |
+| Gioco definitivo | parte 1 (base e basket) approvata il 29 dicembre 2026; parte 2 (calcio) approvata il 29 dicembre 2026; parte 3 (corsa) approvata il 29 dicembre 2026; parte 4 (frisbee) e parte 5 (album, figurine e premi) costruite e controllate il 29 dicembre 2026, da provare con Mara; in linea dal 29 dicembre 2026 su <https://lab.maramelchiori.it/top-sports/>; parte 6: installazione, uso senza rete e aggiornamento automatico costruiti il 30 dicembre 2026 (compito 18), da provare su un telefono vero; mancano la modalità incorporata (compito 20) e la chiusura del gioco (compito 21) |
 
 Il gioco non si inventa da capo: disegni, regole, livelli, tiro e pagine approvati si riprendono. Il codice del mockup però è nato come prova usa e getta, senza test: va riordinato e provato.
 
@@ -142,14 +142,14 @@ Richieste di Mara messe da parte "per dopo":
    - **Console**, orizzontale: altezza `min(100vh - 186px, (100vw - 390px) / 1.6)`, larghezza 1,6 volte l'altezza. Su una finestra di 1440x900 lo schermo è circa 1050x656.
    - Si passa dall'una all'altra coi pulsanti "Telefono" e "Console" in alto a destra. Su un telefono vero niente cornice: il gioco riempie lo schermo.
    - Regole uguali nelle due misure, telefono prima di tutto. In Console gli ostacoli si vedono arrivare prima e va bene così. Mara, 29 dicembre 2026: "no fallo tutto uguale la console è per far vedere ai clienti che si può fare in diversi modi, dai priorità al funzionamento mobile che poi andrà pubblicato su store". Vale anche per il frisbee.
-   - Il piano copre un gioco web installabile, non il pacchetto per gli store: prima della parte 6 va chiesto a Mara quali store.
+   - Store, deciso da Mara il 29 dicembre 2026: solo Google Play, niente iPhone e niente App Store di Apple ("solo Google Play per cominciare, abbiamo stabilito niente iphone niente apple store"). Il piano copre il gioco web installabile. Il pacchetto per lo store è un lavoro a parte: si fa solo quando lo dice Mara, insieme agli altri suoi giochi.
 
 Parti che mancano:
 
 5. figurine, premi e record vinti davvero giocando, con salvataggio (fatto nella parte 5);
 6. suoni, con un modo per spegnerli;
 7. "Torna al Lab" e schermo intero funzionanti;
-8. gioco installabile e utilizzabile senza rete;
+8. gioco installabile e utilizzabile senza rete (fatto nella parte 6, regole nella sezione 9; non ancora provato su un telefono Android vero);
 9. test automatici;
 10. scheda per lo scaffale del Lab, col logo "TOP sports" di Mara (fatta il 29 dicembre 2026: `publish.json` e `assets/logo-card.webp`).
 
@@ -160,6 +160,16 @@ Riferimenti da leggere e **non modificare**: `../fiori` (struttura, cornici, mod
 - Sito statico in `site/`, senza build né dipendenze. Test con `node --test`. ESLint come in `../rosmarino`.
 - `publish.json` con `output: "site"` e la scheda (`name`, `logo: "assets/logo-card.webp"`, `color`, `inDevelopment: false`: Mara ha fatto togliere "in sviluppo" il 29 dicembre 2026).
 - Installabile: manifest, icone 192, 512 e 512 maskable, percorsi relativi.
+  - **Identità:** `"id": "/top-sports/"` in `site/manifest.webmanifest` è l'unico valore non relativo e, dopo la pubblicazione, non si cambia più: per Chrome un `id` diverso è un'altra app. Non usare `"./"`: vale la radice del sito e dà la stessa identità a tutti i giochi del Lab che lo usano.
+  - **Icone:** come le scatole dello scaffale, cioè colore della scatola, 12 raggi e logo (approvate da Mara il 29 dicembre 2026). Si rifanno con `node tools/pictures.mjs --icons`.
+- Senza rete: `site/sw.js` salva tutti i file di `site/` in una copia chiamata `top-sports-<numero>`.
+  - **A ogni pubblicazione che cambia `site/` si alza il numero di `CACHE` in `site/sw.js`**, altrimenti chi ha già aperto il gioco resta alla versione vecchia. Ogni file nuovo di `site/` va anche nell'elenco `FILES`. Se ci si dimentica, `test/offline.test.js` fallisce.
+  - I moduli nuovi devono partire anche con l'`index.html` della versione precedente: una pagina aperta proprio durante l'aggiornamento può avere il vecchio `index.html` e i moduli nuovi. Se non vanno d'accordo, resta vuota finché non si riapre il gioco.
+  - Su `localhost` la copia è spenta, così si vedono sempre le ultime modifiche. Per provarla si apre `http://localhost:5211/?offline`.
+- Aggiornamento automatico: il gioco cerca una versione nuova quando la pagina torna visibile e si ricarica da solo soltanto dalla home, mai durante una partita, con un pannello aperto o a schermo intero.
+  - Limite noto: se la versione nuova arriva proprio mentre la pagina si sta aprendo, la pagina può restare in parte vecchia fino all'apertura successiva. Lo script in testa a `site/index.html` corregge solo una parte di questi casi.
+  - Limite noto: quando arriva una versione nuova, un tocco su "Gioca" nel secondo prima della ricarica va perso e si torna alla home. Può succedere una volta per ogni versione pubblicata, mai durante una partita.
+  - Limite noto: se durante un aggiornamento si chiude una pagina del gioco nello stesso istante in cui se ne apre un'altra, quella nuova può restare vuota circa 30 secondi, poi si ricarica da sola. Visto solo in prove forzate, causa non trovata.
 - Schermo intero sul telefono; nascosto se il gioco è installato, incorporato o se il browser non lo permette.
 - `localStorage` con chiave propria e versione.
 - Modalità incorporata: `postMessage` con prefisso proprio, versione 1 (ready, open, state, key, pause, close, error). Se incorporato, niente `localStorage` e il suono lo decide la città.
